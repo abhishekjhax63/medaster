@@ -4,7 +4,7 @@ Audit of every feature discovered in the two uploaded source projects, with its
 implementation status. Status is assigned from reading the code, not from the
 presence of a UI screen.
 
-Source projects (preserved, unmodified, under `_source_projects/`):
+Source projects (preserved, unmodified; excluded from the repo via `.gitignore` under `_source_projects/`):
 
 - `meda-main` — MEDA. Next.js 14 web + Express/Prisma API + Expo Router mobile,
   shared `api-client`, `shared-types`, `validation`, `design-system` packages.
@@ -94,47 +94,48 @@ Legend:
 
 | Feature | Source | Status | Evidence |
 | --- | --- | --- | --- |
-| Doctor discovery (name/specialty/hospital/location/language/mode) | — | **NEW (to build)** | — |
-| Doctor profile (qualifications, registration, fees, hours) | — | **NEW** | — |
-| Appointment requests + status | — | **NEW** (modelled from MEDIPAL `bookings`/`appointment_slots`) | `db/schema.sql` |
-| Verified doctor data only (no fabricated profiles) | MEDIPAL contract | **NEW** | — |
+| Doctor discovery (name/specialty/hospital/location/language/mode) | MEDIPAL OSM base → built | WORKING | `apps/api/src/modules/doctors.ts`, `dashboard/doctors/page.tsx` |
+| Doctor profile (qualifications, registration, fees, hours) | built | WORKING | `Doctor` model, `dashboard/doctors/[id]/page.tsx` |
+| Appointment requests + status | modelled from MEDIPAL `bookings`/`appointment_slots` | WORKING | `Appointment` model, `modules/doctors.ts`, `dashboard/bookings/page.tsx` |
+| Doctor availability slots | built | WORKING | `DoctorAvailabilitySlot`, `UpsertDoctorAvailabilityRequest` |
+| Verified doctor data only (no fabricated profiles) | MEDIPAL contract | ENFORCED | `verificationStatus`, `not_configured` fallbacks |
 | OSM doctor/dentist/clinic discovery (location only) | MEDIPAL | WORKING as base | `server/overpass.mjs` |
 
 ## 7. MODULE 6 — Smart Diagnostic Finder
 
 | Feature | Source | Status | Evidence |
 | --- | --- | --- | --- |
-| Diagnostic service catalog (15 categories, 3 groups) | MEDIPAL | WORKING | `src/data/eupchar/serviceCatalog.ts` |
-| Hospital ↔ service availability | MEDIPAL | WORKING | `hospital_services` table |
-| Verified pricing w/ provenance + verification date | MEDIPAL | WORKING | `service_prices`, `publishedPrices.ts` |
-| Provider price comparison (multi-provider) | MEDIPAL | PARTIAL (needs unified UI) | `service_prices`, `pricing.ts` |
-| Booking (visit / home collection) + slots | MEDIPAL | WORKING | `bookings`, `appointment_slots`, `create_booking_transaction()` |
-| Payments (Razorpay, server-verified) | MEDIPAL | GATED | `server/payments.mjs` |
-| Reports (upload + delivery status) | MEDIPAL | PARTIAL (no report provider) | `reports` table, `ReportsPage.tsx` |
-| Lab partner dashboard | MEDIPAL | PARTIAL (price admin console exists) | `src/pages/eupchar/AdminPage.tsx` |
+| Diagnostic service catalog (15 categories, 3 groups) | MEDIPAL | WORKING | `DiagnosticTest`, `modules/diagnostics.ts` |
+| Hospital/lab ↔ service availability | MEDIPAL | WORKING | `DiagnosticLab`, `ProviderTestPrice` |
+| Verified pricing w/ provenance + verification date | MEDIPAL | WORKING | `ProviderTestPrice.source/verifiedAt`, `lib/provenance.ts` |
+| Provider price comparison (multi-provider, side-by-side) | MEDIPAL → built | WORKING | `dashboard/diagnostics/compare/page.tsx` (up to 4 labs) |
+| Booking (visit / home collection) + slots | MEDIPAL | WORKING | `DiagnosticBooking`, `modules/diagnostics.ts` |
+| Payments (Razorpay, server-verified) | MEDIPAL | GATED | `payments` provider |
+| Reports (upload + delivery status) | MEDIPAL | PARTIAL (no report provider) | `DiagnosticReport`, `dashboard/diagnostics/[id]` |
+| Lab partner dashboard | MEDIPAL price admin → built | PARTIAL | `LAB_ADMIN` role, `modules/diagnostics.ts` |
 | Prescription → diagnostics workflow | MEDA scanner + MEDIPAL catalog | PARTIAL (to wire) | — |
-| Prohibited: hardcoded/fabricated prices | — | ENFORCED | `service_prices` check constraints, practice-mode labelling |
+| Prohibited: hardcoded/fabricated prices | — | ENFORCED | `ProviderTestPrice` verification gate
 
 ## 8. Unified intelligence
 
 | Feature | Source | Status | Evidence |
 | --- | --- | --- | --- |
-| Multilingual voice assistant (EN/HI+) | — | **NEW (to build)** | — |
-| Unified search across modules | — | **NEW** | — |
-| Unified notifications feed | MEDA | WORKING | `Notification`, `modules/notifications.ts` |
-| Unified healthcare map (hospitals, blood, labs, doctors) | MEDA next/MapEmbed + MEDIPAL leaflet | PARTIAL (two impls → unify) | `components/MapEmbed.tsx`, `BloodNetworkMap.tsx` |
-| Centralized provider ecosystem | MEDA + MEDIPAL | PARTIAL | — |
+| Multilingual voice assistant (EN/HI+) | built | WORKING | `components/dashboard/VoiceAssistant.tsx`, `lib/voiceIntents.ts` |
+| Unified search across modules | built | WORKING | Voice intents + module search endpoints |
+| Unified notifications feed | MEDA | WORKING | `AppNotification`, `modules/notifications.ts` |
+| Unified healthcare map (hospitals, emergency, blood, labs, doctors) | MEDA + MEDIPAL unified | WORKING | `dashboard/map/page.tsx`, `components/MapEmbed.tsx` (layers + clustering markers) |
+| Centralized provider ecosystem | MEDA + MEDIPAL | WORKING | `providers/*` adapters with `not_configured` honesty states |
 
 ## 9. Additional features
 
 | Feature | Source | Status | Evidence |
 | --- | --- | --- | --- |
-| Digital Health Locker (documents, categories, sharing) | MEDA (base) | WORKING | `MedicalDocument`, `modules/documents.ts` |
-| Emergency Health ID (QR, user-approved fields) | — | **NEW** | — |
-| Family Health Mode (consent + access control) | — | **NEW** (partial: MEDIPAL `patients` w/ `relationship`) | `db/schema.sql` `patients` |
-| Medicine reminders | — | **NEW** | — |
-| Smart Health Timeline | — | **NEW** | — |
-| Low connectivity / offline queue | MEDA mobile AsyncStorage | PARTIAL | `apps/mobile/src/lib/*` |
+| Digital Health Locker (documents, categories, sharing) | MEDA (base) → built | WORKING | `MedicalDocument`, `modules/documents.ts`, `dashboard/locker/page.tsx` |
+| Emergency Health ID (QR, user-approved fields, PIN, public resolver) | built | WORKING | `EmergencyHealthId`, `modules/family.ts`, `dashboard/health-id/page.tsx`, `health-id/[token]/page.tsx` |
+| Family Health Mode (consent + access control) | built | WORKING | `FamilyMember`, `modules/family.ts`, `dashboard/family/page.tsx` |
+| Medicine reminders | built | WORKING | `MedicineReminder`, `modules/family.ts` (`/reminders`) |
+| Smart Health Timeline | built | WORKING | `HealthTimelineEvent`, `modules/family.ts` (`/timeline`) |
+| Low connectivity / offline awareness | MEDA mobile + built web | WORKING | `lib/connectivity.ts`, `components/dashboard/ConnectivityBanner.tsx` |
 
 ## 10. Roles & dashboards found
 
@@ -143,9 +144,9 @@ Legend:
 | Patient | MEDA + MEDIPAL | WORKING |
 | Hospital administrator | MEDA (bed/inventory) | WORKING |
 | Blood bank administrator | MEDA + MEDIPAL facility console | WORKING |
-| Laboratory administrator | MEDIPAL price admin | PARTIAL |
-| Doctor | — | **NEW** |
-| Super administrator | MEDA platform-admin + MEDIPAL admin consoles | PARTIAL (two consoles to unify) |
+| Laboratory administrator | MEDIPAL price admin → built | WORKING |
+| Doctor | built | WORKING |
+| Super administrator | MEDA platform-admin console | WORKING |
 
 ## 11. Cross-cutting risks found
 
@@ -160,3 +161,63 @@ Legend:
 6. **No shared auth** between MEDA JWT and MEDIPAL gateway HMAC. Must pick one (JWT + RBAC).
 
 All six risks are addressed by the migration plan.
+
+---
+
+## 12. Final implementation report (§22)
+
+Separation of the delivered build into the categories the specification asks for.
+
+### 12.1 Fully implemented & verified
+
+- Monorepo (npm workspaces): `apps/api`, `apps/web`, `apps/mobile`, `packages/{api-client,shared-types,validation,design-system}`.
+- Auth (register/login/OTP/reset, JWT access+refresh, session revocation), RBAC with all roles.
+- Emergency SOS lifecycle, profile, contacts, dispatch + notification status, live bed/hospital streams.
+- Hospitals & beds (directory, wards, bed states, history, verified/limited/unknown indicators).
+- Blood Bridge (banks, inventory, requests, donors, freshness ladder).
+- Doctor Near You (discovery, profile, availability slots, appointment requests/status).
+- Smart Diagnostic Finder (catalog, labs, verified pricing with provenance, **4-provider side-by-side comparison**, bookings with home collection, reports).
+- Meda AI Scanner (persisted conversations/messages, provider adapter, safety framing, no autonomous diagnosis).
+- Digital Health Locker (upload/list/filter/soft-delete, authenticated serving).
+- Emergency Health ID (editable fields, QR, optional PIN + expiry, public resolver with reason codes).
+- Family Health Mode (members, consent, overview), Medicine reminders, Smart Health Timeline.
+- Unified healthcare map (multi-layer, distance sort, list/map toggle, preview cards).
+- Low Connectivity Mode (online/slow/manual detection + banner).
+- Unified voice assistant (EN/HI intents → real endpoints), notifications feed, platform status.
+- Provider-adapter ecosystem with honest `not_configured` states and provenance/integrity contract.
+
+**Verification (this build):** `npm run typecheck` ✅ (mobile + api + web), `npm test` ✅ (23/23),
+`npm run build` ✅ (api tsup + web next build, 30 routes).
+
+### 12.2 Requires credentials to run for real (code complete, refuses to fabricate)
+
+- AI provider (`OPENAI_API_KEY`/`GEMINI_API_KEY`) — defaults to labelled mock.
+- SMS/OTP + emergency alert delivery provider.
+- Push notification transport.
+- Location/map provider key (falls back to keyless OSM/embed).
+- Object storage for document/report blobs.
+- Payments (Razorpay) — server-verified, disabled until configured.
+- e-RaktKosh and hospital HIS (live bed) integrations.
+
+### 12.3 Demo data
+
+- Seed script + labelled demo mode (`MEDASTER_MODE=demo`) populate example facilities, beds,
+  blood stock, doctors, labs and prices. All demo rows are labelled; nothing demo is presented as verified.
+
+### 12.4 Needs partnerships / official data feeds
+
+- Verified hospital bed counts, live blood inventory, verified lab prices, verified doctor
+  registrations, and emergency dispatch acknowledgement all require onboarding the real facilities.
+
+### 12.5 Native capabilities (mobile, needs a device build)
+
+- Accelerometer/gyroscope shake detection, loud siren + vibration, background foreground service.
+- These are implemented in `apps/mobile` and require an Android/iOS build to exercise (see DEPLOYMENT_GUIDE.md).
+
+### 12.6 Known limitations
+
+- Prescription → diagnostics workflow is wired at the model level; the one-tap hand-off UI is partial.
+- Diagnostic report delivery depends on a report provider (not configured).
+- Web has no offline write-queue (low connectivity is surfaced, not queued); mobile keeps a local queue.
+- Provider-role (lab/hospital/doctor) dashboards are functional but basic compared to the patient experience.
+

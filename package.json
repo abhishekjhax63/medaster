@@ -1,0 +1,51 @@
+{
+  "name": "medaster",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MEDASTER — AI-Powered Multilingual Healthcare & Emergency Assistance Ecosystem",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c green,cyan \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "npm run dev -w @medaster/api",
+    "dev:web": "npm run dev -w @medaster/web",
+    "dev:mobile": "npm run start -w @medaster/mobile",
+    "build": "npm run build -w @medaster/api && npm run build -w @medaster/web",
+    "start": "concurrently -n api,web -c green,cyan \"npm:start:api\" \"npm:start:web\"",
+    "start:api": "npm run start -w @medaster/api",
+    "start:web": "npm run start -w @medaster/web",
+    "db:generate": "npm run db:generate -w @medaster/api",
+    "db:push": "npm run db:push -w @medaster/api",
+    "db:migrate": "npm run db:migrate -w @medaster/api",
+    "db:generate:postgres": "npm run db:generate:postgres -w @medaster/api",
+    "db:migrate:postgres": "npm run db:migrate:postgres -w @medaster/api",
+    "db:seed": "npm run db:seed -w @medaster/api",
+    "db:setup": "npm run db:push -w @medaster/api && npm run db:seed -w @medaster/api",
+    "test": "npm run test -w @medaster/api",
+    "test:watch": "npm run test:watch -w @medaster/api",
+    "typecheck": "npm run typecheck -w @medaster/mobile && npm run typecheck -w @medaster/api && npm run typecheck -w @medaster/web",
+    "smoke": "npm run smoke -w @medaster/api",
+    "lint": "echo \"lint: using per-app configs\" && npm run lint -w @medaster/web --if-present"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.7.3"
+  },
+  "overrides": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "allowScripts": {
+    "prisma@6.19.3": true,
+    "@prisma/client@6.19.3": true,
+    "@prisma/engines@6.19.3": true,
+    "esbuild@0.27.7": true,
+    "esbuild@0.28.2": true,
+    "esbuild@0.21.5": true
+  }
+}

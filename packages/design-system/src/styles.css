@@ -1,0 +1,75 @@
+/* MEDASTER design-system base layer — CSS custom properties mirroring tokens.ts */
+:root {
+  --meda-primary: #a9822f;
+  --meda-primary-dark: #8a6a22;
+  --meda-primary-soft: #f7f0df;
+  --meda-green-soft: #f2ead3;
+  --meda-green-deep: #6f551b;
+  --meda-accent: #e4ce8f;
+  --meda-accent-soft: #fbf5e7;
+  --meda-navy: #1e2126;
+  --meda-navy-soft: #2a2e35;
+  --meda-grey: #dcd8d0;
+  --meda-white: #ffffff;
+  /* Calm atmospheric surfaces */
+  --meda-lavender: #e6e2f2;
+  --meda-powder: #e3e8f2;
+  --meda-blush: #f3e7e9;
+  --meda-peach: #f6eee2;
+  --meda-surface: #faf7f0;
+  /* Deep charcoal ink */
+  --meda-ink: #1e2126;
+  --meda-ink-secondary: #555a63;
+  --meda-ink-muted: #8a8f98;
+  --meda-radius-lg: 1.25rem;
+  --meda-shadow-soft: 0 1px 2px rgba(30, 33, 38, 0.04), 0 8px 24px rgba(30, 33, 38, 0.06);
+  --meda-shadow-float: 0 24px 70px -20px rgba(30, 33, 38, 0.22), 0 8px 24px -10px rgba(30, 33, 38, 0.1);
+}
+
+.meda-glass {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+}
+
+.meda-glass-strong {
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+}
+
+.meda-glass-dark {
+  background: rgba(30, 33, 38, 0.62);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+}
+
+/* Editorial display type — use sparingly for large headings. */
+.meda-display {
+  font-family: "Playfair Display", "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.meda-display-italic {
+  font-family: "Playfair Display", "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+
+/* Soft hairline border that reads well on ivory surfaces. */
+.meda-hairline {
+  border: 1px solid rgba(30, 33, 38, 0.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

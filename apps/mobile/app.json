@@ -1,0 +1,72 @@
+{
+  "expo": {
+    "name": "MEDASTER",
+    "slug": "meda",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "meda",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "backgroundColor": "#091C27",
+      "resizeMode": "contain"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "app.meda.mobile",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "MEDASTER uses your location to find nearby blood banks, hospitals and to send your last known location during an emergency.",
+        "NSCameraUsageDescription": "MEDASTER uses the camera to scan prescriptions and medicine labels for the AI assistant.",
+        "NSPhotoLibraryUsageDescription": "MEDASTER needs access to your photos so you can attach a prescription or medicine photo.",
+        "NSMotionUsageDescription": "MEDASTER uses motion sensors to detect a possible accident and start the emergency countdown.",
+        "UIBackgroundModes": [
+          "location",
+          "fetch"
+        ]
+      }
+    },
+    "android": {
+      "package": "app.meda.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#091C27"
+      },
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION",
+        "FOREGROUND_SERVICE",
+        "FOREGROUND_SERVICE_LOCATION",
+        "ACTIVITY_RECOGNITION",
+        "CAMERA",
+        "POST_NOTIFICATIONS",
+        "VIBRATE",
+        "CALL_PHONE"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "MEDASTER uses your location to find nearby medical help and to share your last known location in an emergency."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "MEDASTER needs access to your photos so you can attach a prescription or medicine photo."
+        }
+      ],
+      "expo-font"
+    ],
+    "extra": {
+      "apiUrl": "http://localhost:4000"
+    },
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}

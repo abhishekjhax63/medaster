@@ -1,0 +1,1004 @@
+// MEDASTER — SQLite development schema (zero-setup, powers `npm run db:setup`).
+// Production PostgreSQL + PostGIS schema lives in ./postgres/schema.prisma.
+//
+// NOTE: SQLite has no native enums / scalar lists / Json columns, so enum-like
+// values are stored as String and constrained in the application layer via
+// @medaster/validation. Keep the production schema synchronized with this model.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Identity
+// ---------------------------------------------------------------------------
+
+model User {
+  id              String    @id @default(cuid())
+  email           String?   @unique
+  phone           String?   @unique
+  passwordHash    String?
+  role            String    @default("PATIENT")
+  isActive        Boolean   @default(true)
+  isPhoneVerified Boolean   @default(false)
+  isEmailVerified Boolean   @default(false)
+  lastLoginAt     DateTime?
+  deletedAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  profile            UserProfile?
+  sessions           UserSession[]
+  emergencyProfile   EmergencyProfile?
+  emergencyEvents    EmergencyEvent[]
+  bloodRequests      BloodRequest[]
+  donorProfile       BloodDonor?
+  aiConversations    AiConversation[]
+  medicalDocuments   MedicalDocument[]
+  notifications      Notification[]
+  auditLogs          AuditLog[]
+  hospitalsAdmin     Hospital[]        @relation("HospitalAdmins")
+  staffMemberships   HospitalStaff[]
+  bedStateChanges    BedStatusHistory[] @relation("BedStateChangedBy")
+
+  doctorProfile      Doctor?
+  appointments       Appointment[]
+  diagnosticBookings DiagnosticBooking[]
+  familyMembersOwned FamilyMember[]
+  reminders          MedicineReminder[]
+  timelineEvents     HealthTimelineEvent[]
+  emergencyHealthId  EmergencyHealthId?
+
+  @@index([role])
+}
+
+model UserProfile {
+  id                String   @id @default(cuid())
+  userId            String   @unique
+  fullName          String
+  dateOfBirth       DateTime?
+  gender            String?
+  avatarUrl         String?
+  addressLine       String?
+  city              String?
+  state             String?
+  postcode          String?
+  country           String?
+  latitude          Float?
+  longitude         Float?
+  preferredLanguage String   @default("en")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([city])
+}
+
+model UserSession {
+  id           String   @id @default(cuid())
+  userId       String
+  tokenId      String   @unique
+  userAgent    String?
+  ipAddress    String?
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  createdAt    DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model OtpCode {
+  id         String    @id @default(cuid())
+  identifier String
+  purpose    String
+  codeHash   String
+  attempts   Int       @default(0)
+  consumedAt DateTime?
+  expiresAt  DateTime
+  createdAt  DateTime  @default(now())
+
+  @@index([identifier, purpose])
+}
+
+// ---------------------------------------------------------------------------
+// Emergency SOS
+// ---------------------------------------------------------------------------
+
+model EmergencyProfile {
+  id                       String    @id @default(cuid())
+  userId                   String    @unique
+  fullName                 String
+  mobileNumber             String
+  alertLanguage            String    @default("en")
+  alertMessage             String
+  sirenId                  String    @default("default-siren")
+  sensitivity              String    @default("MEDIUM")
+  locationPermissionGranted Boolean  @default(false)
+  testModeEnabled          Boolean   @default(false)
+  featureEnabled           Boolean   @default(false)
+  setupCompletedAt         DateTime?
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
+
+  user     User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contacts EmergencyContact[]
+
+  @@index([featureEnabled])
+}
+
+model EmergencyContact {
+  id                  String   @id @default(cuid())
+  emergencyProfileId  String
+  name                String
+  phone               String
+  relationship        String?
+  isVerified          Boolean  @default(false)
+  priority            Int      @default(1)
+  deletedAt           DateTime?
+  createdAt           DateTime @default(now())
+
+  emergencyProfile EmergencyProfile      @relation(fields: [emergencyProfileId], references: [id], onDelete: Cascade)
+  notifications    EmergencyNotification[]
+
+  @@index([emergencyProfileId])
+}
+
+model EmergencyEvent {
+  id                    String    @id @default(cuid())
+  userId                String
+  triggerType           String
+  status                String
+  isTest                Boolean   @default(false)
+  sensorMeta            String?
+  detectedAt            DateTime  @default(now())
+  cancelledAt           DateTime?
+  resolvedAt            DateTime?
+  latitude              Float?
+  longitude             Float?
+  locationAccuracyMeters Float?
+  resolvedAddress       String?
+  mapLink               String?
+  alertMessage          String?
+  dispatchStartedAt     DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  user          User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notifications EmergencyNotification[]
+
+  @@index([userId, detectedAt])
+  @@index([status])
+}
+
+model EmergencyNotification {
+  id                  String    @id @default(cuid())
+  emergencyEventId    String
+  emergencyContactId  String?
+  channel             String    @default("SMS")
+  recipient           String
+  messageBody         String?
+  status              String    @default("PENDING")
+  providerMessageId   String?
+  providerName        String?
+  retryCount          Int       @default(0)
+  error               String?
+  sentAt              DateTime?
+  deliveredAt         DateTime?
+  createdAt           DateTime  @default(now())
+
+  emergencyEvent   EmergencyEvent    @relation(fields: [emergencyEventId], references: [id], onDelete: Cascade)
+  emergencyContact EmergencyContact? @relation(fields: [emergencyContactId], references: [id])
+
+  @@index([emergencyEventId])
+  @@index([status])
+}
+
+// ---------------------------------------------------------------------------
+// BloodBank
+// ---------------------------------------------------------------------------
+
+model BloodBank {
+  id                 String    @id @default(cuid())
+  name               String
+  licenseNumber      String?
+  phone              String
+  email              String?
+  addressLine        String
+  city               String
+  state              String?
+  postcode           String?
+  country            String?
+  latitude           Float
+  longitude          Float
+  openingHours       String?
+  verificationStatus String    @default("UNVERIFIED")
+  isDemo             Boolean   @default(false)
+  isActive           Boolean   @default(true)
+  deletedAt          DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  inventory BloodInventory[]
+  admins    BloodBankAdmin[]
+
+  @@index([city])
+  @@index([verificationStatus])
+}
+
+model BloodBankAdmin {
+  id          String   @id @default(cuid())
+  bloodBankId String
+  userId      String
+  createdAt   DateTime @default(now())
+
+  bloodBank BloodBank @relation(fields: [bloodBankId], references: [id], onDelete: Cascade)
+
+  @@unique([bloodBankId, userId])
+}
+
+model BloodInventory {
+  id                 String    @id @default(cuid())
+  bloodBankId        String
+  bloodGroup         String
+  component          String
+  unitsAvailable     Int       @default(0)
+  reservedUnits      Int       @default(0)
+  stockStatus        String    @default("UNKNOWN")
+  expiresAt          DateTime?
+  source             String    @default("MANUAL")
+  verificationStatus String    @default("UNVERIFIED")
+  lastUpdatedAt      DateTime  @default(now())
+  updatedByUserId    String?
+  createdAt          DateTime  @default(now())
+
+  bloodBank BloodBank @relation(fields: [bloodBankId], references: [id], onDelete: Cascade)
+
+  @@unique([bloodBankId, bloodGroup, component])
+  @@index([bloodGroup, component])
+  @@index([lastUpdatedAt])
+}
+
+model BloodDonor {
+  id                 String    @id @default(cuid())
+  userId             String?   @unique
+  name               String
+  phone              String
+  bloodGroup         String
+  city               String?
+  latitude           Float?
+  longitude          Float?
+  isAvailable        Boolean   @default(true)
+  consentGiven       Boolean   @default(false)
+  verificationStatus String    @default("UNVERIFIED")
+  lastDonationDate   DateTime?
+  deletedAt          DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([bloodGroup, isAvailable])
+  @@index([city])
+}
+
+model BloodRequest {
+  id             String    @id @default(cuid())
+  requesterUserId String
+  patientName    String
+  bloodGroup     String
+  component      String
+  unitsRequired  Int
+  hospitalId     String?
+  hospitalName   String?
+  contactName    String
+  contactPhone   String
+  urgency        String    @default("URGENT")
+  status         String    @default("PENDING")
+  latitude       Float?
+  longitude      Float?
+  notes          String?
+  statusHistory  String?
+  deletedAt      DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  requester User @relation(fields: [requesterUserId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@index([bloodGroup, status])
+  @@index([requesterUserId])
+}
+
+// ---------------------------------------------------------------------------
+// Hospitals & beds
+// ---------------------------------------------------------------------------
+
+model Hospital {
+  id                    String    @id @default(cuid())
+  name                  String
+  registrationNumber    String?
+  phone                 String
+  emergencyPhone        String?
+  email                 String?
+  addressLine           String
+  city                  String
+  state                 String?
+  postcode              String?
+  country               String?
+  latitude              Float
+  longitude             Float
+  verificationStatus    String    @default("UNVERIFIED")
+  isDemo                Boolean   @default(false)
+  hasLiveBedIntegration Boolean   @default(false)
+  bedIntegrationStatus  String    @default("NOT_CONNECTED")
+  lastSyncedAt          DateTime?
+  adminUserId           String?
+  deletedAt             DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  admin              User?                @relation("HospitalAdmins", fields: [adminUserId], references: [id], onDelete: SetNull)
+  wards              HospitalWard[]
+  beds               HospitalBed[]
+  integrations       HospitalIntegration[]
+  cameras            CctvCameraConfig[]
+  staff              HospitalStaff[]
+  bedStatusHistory   BedStatusHistory[]
+
+  @@index([city])
+  @@index([verificationStatus])
+}
+
+model HospitalStaff {
+  id         String   @id @default(cuid())
+  hospitalId String
+  userId     String
+  role       String   @default("STAFF")
+  createdAt  DateTime @default(now())
+
+  hospital Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([hospitalId, userId])
+}
+
+model HospitalWard {
+  id         String   @id @default(cuid())
+  hospitalId String
+  name       String
+  category   String
+  floor      String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  hospital Hospital      @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  beds     HospitalBed[]
+  cameras  CctvCameraConfig[]
+
+  @@index([hospitalId])
+}
+
+model HospitalBed {
+  id                  String    @id @default(cuid())
+  hospitalId          String
+  wardId              String
+  label               String
+  category            String
+  state               String    @default("UNKNOWN")
+  source              String    @default("MANUAL")
+  confidence          Float?
+  lastVerifiedByStaffId String?
+  lastUpdatedAt       DateTime  @default(now())
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  hospital Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  ward     HospitalWard @relation(fields: [wardId], references: [id], onDelete: Cascade)
+
+  @@unique([hospitalId, wardId, label])
+  @@index([hospitalId, category])
+  @@index([state])
+}
+
+model BedStatusHistory {
+  id             String   @id @default(cuid())
+  bedId          String
+  hospitalId     String
+  previousState  String?
+  newState       String
+  source         String   @default("MANUAL")
+  changedByUserId String?
+  confidence     Float?
+  note           String?
+  createdAt      DateTime @default(now())
+
+  hospital Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  changedBy User?   @relation("BedStateChangedBy", fields: [changedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([bedId, createdAt])
+  @@index([hospitalId, createdAt])
+}
+
+model HospitalIntegration {
+  id               String    @id @default(cuid())
+  hospitalId       String
+  kind             String
+  label            String
+  status           String    @default("NOT_CONNECTED")
+  endpointUrl      String?
+  credentialsEnc   String?
+  lastSyncAt       DateTime?
+  lastErrorMessage String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  hospital Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+
+  @@index([hospitalId, kind])
+}
+
+model CctvCameraConfig {
+  id                String    @id @default(cuid())
+  hospitalId        String
+  wardId            String?
+  label             String
+  streamUrlEnc      String?
+  status            String    @default("NOT_CONNECTED")
+  bedZonesConfigured Boolean  @default(false)
+  calibrationData   String?
+  calibratedAt      DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  hospital Hospital      @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  ward     HospitalWard? @relation(fields: [wardId], references: [id], onDelete: SetNull)
+
+  @@index([hospitalId])
+}
+
+// ---------------------------------------------------------------------------
+// MEDASTER AI
+// ---------------------------------------------------------------------------
+
+model AiConversation {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String   @default("New conversation")
+  deletedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user     User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages AiMessage[]
+
+  @@index([userId, updatedAt])
+}
+
+model AiMessage {
+  id             String   @id @default(cuid())
+  conversationId String
+  role           String
+  kind           String   @default("TEXT")
+  content        String
+  safetyMeta     String?
+  provider       String?
+  model          String?
+  tokenUsage     Int?
+  errorMessage   String?
+  createdAt      DateTime @default(now())
+
+  conversation AiConversation       @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  attachments  AiMessageAttachment[]
+
+  @@index([conversationId, createdAt])
+}
+
+model AiMessageAttachment {
+  id          String   @id @default(cuid())
+  messageId   String
+  kind        String
+  fileName    String
+  mimeType    String
+  sizeBytes   Int
+  storageKey  String
+  createdAt   DateTime @default(now())
+
+  message AiMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId])
+}
+
+model MedicalDocument {
+  id           String   @id @default(cuid())
+  userId       String
+  kind         String
+  fileName     String
+  mimeType     String
+  sizeBytes    Int
+  storageKey   String
+  deletedAt    DateTime?
+  createdAt    DateTime @default(now())
+
+  user                  User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  prescriptionExtraction PrescriptionExtraction?
+
+  @@index([userId])
+}
+
+model PrescriptionExtraction {
+  id                 String   @id @default(cuid())
+  documentId         String   @unique
+  rawText            String
+  medicinesJson      String
+  doctorInstructions String?
+  ocrProvider        String
+  confidence         Float?
+  createdAt          DateTime @default(now())
+
+  document MedicalDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+}
+
+model MedicineCache {
+  id           String   @id @default(cuid())
+  queryKey     String   @unique
+  payloadJson  String
+  provider     String
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+
+  @@index([expiresAt])
+}
+
+// ---------------------------------------------------------------------------
+// Notifications & audit
+// ---------------------------------------------------------------------------
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  body      String
+  channel   String   @default("IN_APP")
+  status    String   @default("PENDING")
+  isRead    Boolean  @default(false)
+  dataJson  String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  actorUserId String?
+  actorRole   String?
+  action      String
+  entity      String
+  entityId    String?
+  metadataJson String?
+  ipAddress   String?
+  userAgent   String?
+  createdAt   DateTime @default(now())
+
+  actor User? @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([action])
+  @@index([actorUserId])
+}
+
+model PlatformSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+// ---------------------------------------------------------------------------
+// Doctors & appointments (Doctor Near You)
+//
+// Honesty contract: a doctor record is only marked verified when it carries a
+// real registration source; an appointment is only CONFIRMED when a real
+// schedule source (HIS/partner) accepted it — otherwise it stays REQUESTED.
+// ---------------------------------------------------------------------------
+
+model Doctor {
+  id                     String    @id @default(cuid())
+  userId                 String?   @unique
+  fullName               String
+  registrationNumber     String?
+  registrationCouncil    String?
+  registrationVerified   Boolean   @default(false)
+  registrationSource     String?
+  registrationSourceUrl  String?
+  registrationVerifiedAt DateTime?
+  qualificationsJson     String?
+  specialitiesJson       String?
+  yearsExperience        Int?
+  languagesJson          String?
+  bio                    String?
+  hospitalId             String?
+  clinicName             String?
+  addressLine            String?
+  city                   String?
+  state                  String?
+  postcode               String?
+  latitude               Float?
+  longitude              Float?
+  phone                  String?
+  consultationFee        Float?
+  currency               String    @default("INR")
+  dataSource             String    @default("PLATFORM")
+  dataSourceUrl          String?
+  verificationStatus     String    @default("UNVERIFIED")
+  isDemo                 Boolean   @default(false)
+  isAcceptingAppointments Boolean  @default(false)
+  isActive               Boolean   @default(true)
+  lastSyncedAt           DateTime?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  user         User?                @relation(fields: [userId], references: [id], onDelete: SetNull)
+  availability DoctorAvailability[]
+  appointments Appointment[]
+
+  @@index([city])
+  @@index([hospitalId])
+  @@index([verificationStatus])
+}
+
+model DoctorAvailability {
+  id              String    @id @default(cuid())
+  doctorId        String
+  dayOfWeek       Int
+  startTime       String
+  endTime         String
+  slotMinutes     Int       @default(15)
+  mode            String    @default("IN_PERSON")
+  capacity        Int?
+  effectiveFrom   DateTime?
+  effectiveTo     DateTime?
+  source          String    @default("DOCTOR_PROVIDED")
+  lastConfirmedAt DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  doctor Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@index([doctorId, dayOfWeek])
+}
+
+model Appointment {
+  id                 String    @id @default(cuid())
+  userId             String
+  doctorId           String
+  scheduledAt        DateTime
+  durationMinutes    Int       @default(15)
+  mode               String    @default("IN_PERSON")
+  status             String    @default("REQUESTED")
+  reason             String?
+  confirmationSource String?
+  confirmationCode   String?
+  confirmedAt        DateTime?
+  cancelledAt        DateTime?
+  cancellationReason String?
+  notes              String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  doctor Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@index([userId, scheduledAt])
+  @@index([doctorId, scheduledAt])
+  @@index([status])
+}
+
+// ---------------------------------------------------------------------------
+// Diagnostics (Smart Diagnostic Finder)
+//
+// Price integrity: a price is only VERIFIED when amount + source + capture date
+// are all present. A booking is only CONFIRMED when a real lab accepted it.
+// A report is only surfaced when a real file/structured source exists.
+// ---------------------------------------------------------------------------
+
+model DiagnosticLab {
+  id                      String    @id @default(cuid())
+  name                    String
+  ownerUserId             String?
+  addressLine             String?
+  city                    String?
+  state                   String?
+  postcode                String?
+  latitude                Float?
+  longitude               Float?
+  phone                   String?
+  email                   String?
+  homeCollectionAvailable Boolean   @default(false)
+  homeCollectionFee       Float?
+  openingHoursJson        String?
+  accreditationsJson      String?
+  dataSource              String    @default("PLATFORM")
+  dataSourceUrl           String?
+  verificationStatus      String    @default("UNVERIFIED")
+  isDemo                  Boolean   @default(false)
+  isActive                Boolean   @default(true)
+  lastSyncedAt            DateTime?
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
+
+  tests    DiagnosticTest[]
+  prices   ProviderTestPrice[]
+  packages DiagnosticPackage[]
+  bookings DiagnosticBooking[]
+  reports  DiagnosticReport[]
+
+  @@index([city])
+  @@index([verificationStatus])
+}
+
+model DiagnosticTest {
+  id               String   @id @default(cuid())
+  labId            String?
+  name             String
+  slug             String
+  category         String?
+  description      String?
+  sampleType       String?
+  fastingRequired  Boolean  @default(false)
+  reportTatHours   Int?
+  dataSource       String   @default("PLATFORM")
+  verificationStatus String @default("UNVERIFIED")
+  isDemo           Boolean  @default(false)
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  lab          DiagnosticLab?         @relation(fields: [labId], references: [id], onDelete: Cascade)
+  prices       ProviderTestPrice[]
+  bookingItems DiagnosticBookingItem[]
+
+  @@index([slug])
+  @@index([category])
+}
+
+model ProviderTestPrice {
+  id                 String    @id @default(cuid())
+  labId              String
+  testId             String
+  amount             Float
+  currency           String    @default("INR")
+  source             String?
+  sourceUrl          String?
+  effectiveFrom      DateTime?
+  effectiveTo        DateTime?
+  verificationStatus String    @default("UNVERIFIED")
+  verifiedAt         DateTime?
+  verifiedByUserId   String?
+  capturedAt         DateTime  @default(now())
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  lab  DiagnosticLab  @relation(fields: [labId], references: [id], onDelete: Cascade)
+  test DiagnosticTest @relation(fields: [testId], references: [id], onDelete: Cascade)
+
+  @@unique([labId, testId])
+  @@index([verificationStatus])
+}
+
+model DiagnosticPackage {
+  id                 String    @id @default(cuid())
+  labId              String
+  name               String
+  description        String?
+  testIdsJson        String?
+  amount             Float?
+  currency           String    @default("INR")
+  source             String?
+  sourceUrl          String?
+  verificationStatus String    @default("UNVERIFIED")
+  verifiedAt         DateTime?
+  isActive           Boolean   @default(true)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  lab DiagnosticLab @relation(fields: [labId], references: [id], onDelete: Cascade)
+
+  @@index([labId])
+}
+
+model DiagnosticBooking {
+  id                 String    @id @default(cuid())
+  userId             String
+  labId              String
+  scheduledAt        DateTime
+  collectionMode     String    @default("LAB_VISIT")
+  status             String    @default("REQUESTED")
+  addressLine        String?
+  latitude           Float?
+  longitude          Float?
+  totalAmount        Float?
+  currency           String    @default("INR")
+  confirmationSource String?
+  confirmationCode   String?
+  confirmedAt        DateTime?
+  cancelledAt        DateTime?
+  notes              String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  user   User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lab    DiagnosticLab        @relation(fields: [labId], references: [id], onDelete: Cascade)
+  items  DiagnosticBookingItem[]
+  report DiagnosticReport?
+
+  @@index([userId, scheduledAt])
+  @@index([labId, scheduledAt])
+  @@index([status])
+}
+
+model DiagnosticBookingItem {
+  id        String  @id @default(cuid())
+  bookingId String
+  testId    String
+  priceId   String?
+  amount    Float?
+  currency  String  @default("INR")
+
+  booking DiagnosticBooking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  test    DiagnosticTest    @relation(fields: [testId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId])
+  @@index([testId])
+}
+
+model DiagnosticReport {
+  id                 String    @id @default(cuid())
+  bookingId          String    @unique
+  labId              String
+  status             String    @default("PENDING")
+  fileDocumentId     String?
+  summaryJson        String?
+  reportedAt         DateTime?
+  verifiedByUserId   String?
+  verificationStatus String    @default("UNVERIFIED")
+  source             String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  booking DiagnosticBooking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  lab     DiagnosticLab     @relation(fields: [labId], references: [id], onDelete: Cascade)
+
+  @@index([labId])
+  @@index([status])
+}
+
+model PriceSource {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  label       String
+  description String?
+  reliability String   @default("MEDIUM")
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// ---------------------------------------------------------------------------
+// Family health mode, reminders & timeline
+// ---------------------------------------------------------------------------
+
+model FamilyMember {
+  id                    String    @id @default(cuid())
+  ownerUserId           String
+  linkedUserId          String?
+  fullName              String
+  relation              String
+  dateOfBirth           DateTime?
+  gender                String?
+  bloodGroup            String?
+  identityMasked        Boolean   @default(false)
+  allergiesJson         String?
+  conditionsJson        String?
+  emergencyContactPhone String?
+  avatarUrl             String?
+  consentVersion        String?
+  consentedAt           DateTime?
+  isActive              Boolean   @default(true)
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  owner User @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+
+  @@index([ownerUserId])
+}
+
+model MedicineReminder {
+  id              String    @id @default(cuid())
+  userId          String
+  familyMemberId  String?
+  medicineName    String
+  dosage          String?
+  instructions    String?
+  frequency       String    @default("DAILY")
+  timesJson       String?
+  daysOfWeekJson  String?
+  startDate       DateTime
+  endDate         DateTime?
+  isActive        Boolean   @default(true)
+  lastTakenAt     DateTime?
+  lastNotifiedAt  DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([isActive])
+}
+
+model HealthTimelineEvent {
+  id             String   @id @default(cuid())
+  userId         String
+  familyMemberId String?
+  kind           String
+  title          String
+  summary        String?
+  occurredAt     DateTime
+  sourceType     String?
+  sourceId       String?
+  dataJson       String?
+  createdAt      DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, occurredAt])
+  @@index([kind])
+}
+
+// ---------------------------------------------------------------------------
+// Emergency health ID, consent
+// ---------------------------------------------------------------------------
+
+model EmergencyHealthId {
+  id              String    @id @default(cuid())
+  userId          String    @unique
+  publicToken     String    @unique
+  bloodGroup      String?
+  allergiesJson   String?
+  conditionsJson  String?
+  medicationsJson String?
+  organDonor      Boolean   @default(false)
+  contactsJson    String?
+  isActive        Boolean   @default(false)
+  accessPin       String?
+  expiresAt       DateTime?
+  lastAccessedAt  DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Consent {
+  id           String    @id @default(cuid())
+  userId       String
+  scope        String
+  granted      Boolean   @default(false)
+  version      String?
+  grantedAt    DateTime?
+  revokedAt    DateTime?
+  metadataJson String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([userId, scope])
+}

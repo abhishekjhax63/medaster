@@ -7,7 +7,7 @@ import * as THREE from 'three';
 export interface DnaSceneProps {
   /** Live scroll progress (0 → 1) for this scene, written by the backdrop. */
   progressRef: React.MutableRefObject<number>;
-  /** Pastel-friendly light fog for light sections, dark fog for cinematic ones. */
+  /** Light fog for ivory sections, dark fog for cinematic ones. */
   theme?: 'light' | 'dark';
   /** Fewer nodes + no particles on small / low-power devices. */
   lite?: boolean;
@@ -15,20 +15,30 @@ export interface DnaSceneProps {
   still?: boolean;
 }
 
-const COUNT = 64;
-const LITE_COUNT = 40;
+const COUNT = 48;
+const LITE_COUNT = 34;
+
+// --- Real B-DNA geometry constants (scaled to scene units) ------------------
+/** Helix radius (DNA is ~1 nm). */
+const RADIUS = 1.15;
+/** Axial rise per base pair (real B-DNA ≈ 0.34 nm). */
+const RISE = 0.35;
+/** Base pairs per full turn for B-DNA (≈ 10.5). Gives major/minor grooves. */
+const BP_PER_TURN = 10.5;
+/** Angular offset between the two backbones — creates the major/minor grooves. */
+const STRAND_OFFSET = THREE.MathUtils.degToRad(150);
 
 type Base = 'A' | 'T' | 'G' | 'C';
 
 /** The four nucleobases, each with its own hue (A/T/G/C). */
 const BASE_HEX: Record<Base, string> = {
-  A: '#FF6B9D', // pink
-  T: '#4FC3F7', // blue
-  G: '#32CE7A', // green
-  C: '#FFB74D', // amber
+  A: '#F4689A', // adenine — rose
+  T: '#4FC3F7', // thymine — sky
+  G: '#34D399', // guanine — emerald
+  C: '#FBBF24', // cytosine — amber
 };
 
-/** Watson–Crick complement so paired bases are chemically plausible. */
+/** Watson–Crick complement so every pair is chemically plausible. */
 function complement(base: Base): Base {
   switch (base) {
     case 'A':
@@ -42,10 +52,27 @@ function complement(base: Base): Base {
   }
 }
 
+/** A fixed, varied sequence so the molecule is stable across renders. */
+const SEQUENCE = 'GATTACAGGCATCGGATCGATTACGCGTAGCTAGGCTAATCGGATCAGCTAGCATCGA'.split(
+  '',
+) as Base[];
+
+interface StrandBuild {
+  a: THREE.Vector3[];
+  b: THREE.Vector3[];
+  bases: Base[];
+}
+
 /**
- * A double helix: two sugar-phosphate backbones (instanced cylinder ribbons)
- * carrying A/T/G/C nucleotides (per-instance colour) joined by hydrogen-bond
- * rungs. Everything is instanced, so it stays cheap even with many nodes.
+ * A realistic B-DNA double helix.
+ *
+ * - Two antiparallel sugar–phosphate backbones modelled as smooth tubes wound
+ *   around a common axis, right-handed, ~10.5 base pairs per turn.
+ * - The backbones are offset by 150° so the major and minor grooves appear.
+ * - Base pairs sit flat between the backbones, each half coloured by its own
+ *   nucleotide, with 2 hydrogen bonds for A–T and 3 for G–C.
+ *
+ * Everything is instanced so it stays cheap even with many nodes.
  */
 function Helix({
   count,
@@ -57,65 +84,59 @@ function Helix({
   progressRef: React.MutableRefObject<number>;
 }) {
   const group = useRef<THREE.Group>(null);
-  const strandA = useRef<THREE.InstancedMesh>(null);
-  const strandB = useRef<THREE.InstancedMesh>(null);
   const nodesA = useRef<THREE.InstancedMesh>(null);
   const nodesB = useRef<THREE.InstancedMesh>(null);
   const rungsA = useRef<THREE.InstancedMesh>(null);
   const rungsB = useRef<THREE.InstancedMesh>(null);
+  const bonds = useRef<THREE.InstancedMesh>(null);
 
-  const radius = 1.75;
-  const height = 16;
-  const turns = 4.2;
-
-  const { a, b, bases } = useMemo(() => {
+  const { a, b, bases } = useMemo<StrandBuild>(() => {
     const aPts: THREE.Vector3[] = [];
     const bPts: THREE.Vector3[] = [];
     const baseList: Base[] = [];
-    const pattern: Base[] = ['A', 'T', 'G', 'C'];
     for (let i = 0; i < count; i++) {
-      const t = i / (count - 1);
-      const angle = t * Math.PI * 2 * turns;
-      const y = (t - 0.5) * height;
-      aPts.push(new THREE.Vector3(Math.cos(angle) * radius, y, Math.sin(angle) * radius));
+      const y = (i - (count - 1) / 2) * RISE;
+      const angle = (i / BP_PER_TURN) * Math.PI * 2;
+      aPts.push(new THREE.Vector3(Math.cos(angle) * RADIUS, y, Math.sin(angle) * RADIUS));
       bPts.push(
         new THREE.Vector3(
-          Math.cos(angle + Math.PI) * radius,
+          Math.cos(angle + STRAND_OFFSET) * RADIUS,
           y,
-          Math.sin(angle + Math.PI) * radius,
+          Math.sin(angle + STRAND_OFFSET) * RADIUS,
         ),
       );
-      baseList.push(pattern[i % pattern.length]);
+      baseList.push(SEQUENCE[i % SEQUENCE.length]);
     }
     return { a: aPts, b: bPts, bases: baseList };
-  }, [count, radius, height, turns]);
+  }, [count]);
+
+  // Smooth continuous backbones — a tube swept along the helix curve so there
+  // are no gaps between nucleotides.
+  const tubeA = useMemo(() => {
+    const curve = new THREE.CatmullRomCurve3(a, false, 'catmullrom', 0.5);
+    return new THREE.TubeGeometry(curve, count * 8, 0.085, 16, false);
+  }, [a, count]);
+  const tubeB = useMemo(() => {
+    const curve = new THREE.CatmullRomCurve3(b, false, 'catmullrom', 0.5);
+    return new THREE.TubeGeometry(curve, count * 8, 0.085, 16, false);
+  }, [b, count]);
+
+  useEffect(
+    () => () => {
+      tubeA.dispose();
+      tubeB.dispose();
+    },
+    [tubeA, tubeB],
+  );
 
   useLayoutEffect(() => {
     const dummy = new THREE.Object3D();
     const up = new THREE.Vector3(0, 1, 0);
     const dir = new THREE.Vector3();
     const mid = new THREE.Vector3();
+    const rungDir = new THREE.Vector3();
     const colorA = new THREE.Color();
     const colorB = new THREE.Color();
-
-    // Backbone ribbon — one cylinder between each consecutive pair of nodes.
-    for (let i = 0; i < count - 1; i++) {
-      dir.copy(a[i + 1]).sub(a[i]);
-      const lenA = dir.length();
-      dummy.position.copy(a[i]).add(a[i + 1]).multiplyScalar(0.5);
-      dummy.quaternion.setFromUnitVectors(up, dir.normalize());
-      dummy.scale.set(0.075, lenA, 0.075);
-      dummy.updateMatrix();
-      strandA.current?.setMatrixAt(i, dummy.matrix);
-
-      dir.copy(b[i + 1]).sub(b[i]);
-      const lenB = dir.length();
-      dummy.position.copy(b[i]).add(b[i + 1]).multiplyScalar(0.5);
-      dummy.quaternion.setFromUnitVectors(up, dir.normalize());
-      dummy.scale.set(0.075, lenB, 0.075);
-      dummy.updateMatrix();
-      strandB.current?.setMatrixAt(i, dummy.matrix);
-    }
 
     for (let i = 0; i < count; i++) {
       const base = bases[i];
@@ -125,7 +146,7 @@ function Helix({
       // Nucleotide spheres — one per strand, tinted per base.
       dummy.position.copy(a[i]);
       dummy.quaternion.identity();
-      dummy.scale.setScalar(0.19);
+      dummy.scale.setScalar(0.15);
       dummy.updateMatrix();
       nodesA.current?.setMatrixAt(i, dummy.matrix);
       nodesA.current?.setColorAt(i, colorA);
@@ -135,15 +156,15 @@ function Helix({
       nodesB.current?.setMatrixAt(i, dummy.matrix);
       nodesB.current?.setColorAt(i, colorB);
 
-      // Hydrogen-bond rung — split into two halves, each tinted by its own base
-      // so an A–T / G–C pair reads as two distinct nucleotides meeting.
+      // Base-pair rung — split into two halves meeting at the axis, each
+      // tinted by its own base so an A–T / G–C pair reads as two nucleotides.
       mid.copy(a[i]).add(b[i]).multiplyScalar(0.5);
 
       dir.copy(mid).sub(a[i]);
       const halfLen = dir.length();
       dummy.position.copy(a[i]).add(mid).multiplyScalar(0.5);
       dummy.quaternion.setFromUnitVectors(up, dir.normalize());
-      dummy.scale.set(0.042, halfLen, 0.042);
+      dummy.scale.set(0.05, halfLen, 0.05);
       dummy.updateMatrix();
       rungsA.current?.setMatrixAt(i, dummy.matrix);
       rungsA.current?.setColorAt(i, colorA);
@@ -151,13 +172,32 @@ function Helix({
       dir.copy(b[i]).sub(mid);
       dummy.position.copy(mid).add(b[i]).multiplyScalar(0.5);
       dummy.quaternion.setFromUnitVectors(up, dir.normalize());
-      dummy.scale.set(0.042, halfLen, 0.042);
+      dummy.scale.set(0.05, halfLen, 0.05);
       dummy.updateMatrix();
       rungsB.current?.setMatrixAt(i, dummy.matrix);
       rungsB.current?.setColorAt(i, colorB);
+
+      // Hydrogen bonds — 2 for A–T, 3 for G–C — beads clustered at the centre.
+      rungDir.copy(b[i]).sub(a[i]).normalize();
+      const hCount = base === 'G' || base === 'C' ? 3 : 2;
+      for (let h = 0; h < 3; h++) {
+        const idx = i * 3 + h;
+        if (h < hCount) {
+          const off = (h - (hCount - 1) / 2) * 0.08;
+          dummy.position.copy(mid).addScaledVector(rungDir, off);
+          dummy.quaternion.identity();
+          dummy.scale.setScalar(0.034);
+        } else {
+          dummy.position.set(0, 0, 0);
+          dummy.quaternion.identity();
+          dummy.scale.setScalar(0);
+        }
+        dummy.updateMatrix();
+        bonds.current?.setMatrixAt(idx, dummy.matrix);
+      }
     }
 
-    for (const m of [strandA.current, strandB.current, nodesA.current, nodesB.current, rungsA.current, rungsB.current]) {
+    for (const m of [nodesA.current, nodesB.current, rungsA.current, rungsB.current, bonds.current]) {
       if (!m) continue;
       m.instanceMatrix.needsUpdate = true;
       if (m.instanceColor) m.instanceColor.needsUpdate = true;
@@ -175,101 +215,107 @@ function Helix({
     const p = smooth.current;
 
     if (group.current) {
-      // Continuous gentle spin + scroll-linked extra rotation.
-      group.current.rotation.y = (still ? 0.4 : t * 0.16) + p * Math.PI * 1.35;
-      group.current.rotation.x = (still ? 0 : Math.sin(t * 0.11) * 0.07) + p * 0.22;
-      group.current.position.y = (p - 0.5) * 2.4;
+      // Spin about the molecule's own long axis, plus scroll-linked rotation.
+      group.current.rotation.y = (still ? 0.6 : t * 0.22) + p * Math.PI * 1.2;
+      group.current.rotation.x = (still ? 0 : Math.sin(t * 0.1) * 0.06) + p * 0.16;
+      group.current.position.y = (p - 0.5) * 2.2;
     }
 
-    // Camera slowly travels through the molecule as the user scrolls.
+    // Camera drifts through the molecule as the user scrolls.
     const cam = camera as THREE.PerspectiveCamera;
-    cam.position.z = 9.4 - p * 2.6;
-    cam.position.y = 0.5 - p * 1.6;
-    cam.position.x = Math.sin(p * Math.PI) * 1.1;
+    cam.position.z = 12.6 - p * 2.6;
+    cam.position.y = 0.4 - p * 1.5;
+    cam.position.x = Math.sin(p * Math.PI) * 1.0;
     cam.lookAt(0, 0, 0);
   });
 
   return (
-    <group ref={group}>
-      {/* Sugar-phosphate backbones (ribbon of cylinders). */}
-      <instancedMesh ref={strandA} args={[undefined, undefined, Math.max(count - 1, 1)]} frustumCulled={false}>
-        <cylinderGeometry args={[1, 1, 1, 10]} />
-        <meshPhysicalMaterial
-          color="#3FD8FF"
-          emissive="#1E90FF"
-          emissiveIntensity={0.55}
-          metalness={0.1}
-          roughness={0.28}
-          clearcoat={0.9}
-          clearcoatRoughness={0.2}
-        />
-      </instancedMesh>
-      <instancedMesh ref={strandB} args={[undefined, undefined, Math.max(count - 1, 1)]} frustumCulled={false}>
-        <cylinderGeometry args={[1, 1, 1, 10]} />
-        <meshPhysicalMaterial
-          color="#7FE3FF"
-          emissive="#38BDF8"
-          emissiveIntensity={0.5}
-          metalness={0.1}
-          roughness={0.3}
-          clearcoat={0.9}
-          clearcoatRoughness={0.2}
-        />
-      </instancedMesh>
+    <group rotation={[0, 0, -0.16]}>
+      <group ref={group}>
+        {/* Sugar-phosphate backbones — smooth glossy tubes. */}
+        <mesh geometry={tubeA} frustumCulled={false}>
+          <meshPhysicalMaterial
+            color="#E7D296"
+            emissive="#A9822F"
+            emissiveIntensity={0.35}
+            metalness={0.55}
+            roughness={0.22}
+            clearcoat={1}
+            clearcoatRoughness={0.15}
+          />
+        </mesh>
+        <mesh geometry={tubeB} frustumCulled={false}>
+          <meshPhysicalMaterial
+            color="#A491DE"
+            emissive="#5B4B9E"
+            emissiveIntensity={0.35}
+            metalness={0.45}
+            roughness={0.24}
+            clearcoat={1}
+            clearcoatRoughness={0.18}
+          />
+        </mesh>
 
-      {/* Nucleotides — glossy, wax-like spheres; colour from the per-instance tint. */}
-      <instancedMesh ref={nodesA} args={[undefined, undefined, count]} frustumCulled={false}>
-        <sphereGeometry args={[1, 28, 28]} />
-        <meshPhysicalMaterial
-          color="#ffffff"
-          emissive="#2A2F4A"
-          emissiveIntensity={0.28}
-          metalness={0.05}
-          roughness={0.22}
-          clearcoat={1}
-          clearcoatRoughness={0.12}
-          sheen={0.6}
-          sheenColor="#ffffff"
-        />
-      </instancedMesh>
-      <instancedMesh ref={nodesB} args={[undefined, undefined, count]} frustumCulled={false}>
-        <sphereGeometry args={[1, 28, 28]} />
-        <meshPhysicalMaterial
-          color="#ffffff"
-          emissive="#2A2F4A"
-          emissiveIntensity={0.28}
-          metalness={0.05}
-          roughness={0.22}
-          clearcoat={1}
-          clearcoatRoughness={0.12}
-          sheen={0.6}
-          sheenColor="#ffffff"
-        />
-      </instancedMesh>
+        {/* Nucleotides — glossy, wax-like spheres; colour from the per-instance tint. */}
+        <instancedMesh ref={nodesA} args={[undefined, undefined, count]} frustumCulled={false}>
+          <sphereGeometry args={[1, 24, 24]} />
+          <meshPhysicalMaterial
+            color="#ffffff"
+            emissive="#2A2F4A"
+            emissiveIntensity={0.25}
+            metalness={0.1}
+            roughness={0.2}
+            clearcoat={1}
+            clearcoatRoughness={0.1}
+            sheen={0.6}
+            sheenColor="#ffffff"
+          />
+        </instancedMesh>
+        <instancedMesh ref={nodesB} args={[undefined, undefined, count]} frustumCulled={false}>
+          <sphereGeometry args={[1, 24, 24]} />
+          <meshPhysicalMaterial
+            color="#ffffff"
+            emissive="#2A2F4A"
+            emissiveIntensity={0.25}
+            metalness={0.1}
+            roughness={0.2}
+            clearcoat={1}
+            clearcoatRoughness={0.1}
+            sheen={0.6}
+            sheenColor="#ffffff"
+          />
+        </instancedMesh>
 
-      {/* Base-pair rungs — two halves coloured by each base of the pair. */}
-      <instancedMesh ref={rungsA} args={[undefined, undefined, count]} frustumCulled={false}>
-        <cylinderGeometry args={[1, 1, 1, 8]} />
-        <meshPhysicalMaterial
-          color="#ffffff"
-          emissive="#1A1A28"
-          emissiveIntensity={0.3}
-          metalness={0.05}
-          roughness={0.35}
-          clearcoat={0.6}
-        />
-      </instancedMesh>
-      <instancedMesh ref={rungsB} args={[undefined, undefined, count]} frustumCulled={false}>
-        <cylinderGeometry args={[1, 1, 1, 8]} />
-        <meshPhysicalMaterial
-          color="#ffffff"
-          emissive="#1A1A28"
-          emissiveIntensity={0.3}
-          metalness={0.05}
-          roughness={0.35}
-          clearcoat={0.6}
-        />
-      </instancedMesh>
+        {/* Base-pair rungs — two halves coloured by each base of the pair. */}
+        <instancedMesh ref={rungsA} args={[undefined, undefined, count]} frustumCulled={false}>
+          <cylinderGeometry args={[1, 1, 1, 8]} />
+          <meshPhysicalMaterial
+            color="#ffffff"
+            emissive="#1A1A28"
+            emissiveIntensity={0.28}
+            metalness={0.1}
+            roughness={0.32}
+            clearcoat={0.6}
+          />
+        </instancedMesh>
+        <instancedMesh ref={rungsB} args={[undefined, undefined, count]} frustumCulled={false}>
+          <cylinderGeometry args={[1, 1, 1, 8]} />
+          <meshPhysicalMaterial
+            color="#ffffff"
+            emissive="#1A1A28"
+            emissiveIntensity={0.28}
+            metalness={0.1}
+            roughness={0.32}
+            clearcoat={0.6}
+          />
+        </instancedMesh>
+
+        {/* Hydrogen bonds — bright beads between the paired bases. */}
+        <instancedMesh ref={bonds} args={[undefined, undefined, count * 3]} frustumCulled={false}>
+          <sphereGeometry args={[1, 10, 10]} />
+          <meshBasicMaterial color="#FFFFFF" transparent opacity={0.9} />
+        </instancedMesh>
+      </group>
     </group>
   );
 }
@@ -300,7 +346,7 @@ function Particles({ theme, count }: { theme: 'light' | 'dark'; count: number })
     <points ref={ref} geometry={geometry} frustumCulled={false}>
       <pointsMaterial
         size={0.075}
-        color={theme === 'dark' ? '#9FE8FF' : '#5B7FB5'}
+        color={theme === 'dark' ? '#F2DEA6' : '#B49A5A'}
         transparent
         opacity={theme === 'dark' ? 0.7 : 0.35}
         sizeAttenuation
@@ -321,23 +367,23 @@ export default function DnaScene({
   return (
     <Canvas
       dpr={lite ? [1, 1.3] : [1, 1.7]}
-      camera={{ position: [0, 0.5, 9.4], fov: 42 }}
+      camera={{ position: [0, 0.5, 12.6], fov: 40 }}
       gl={{ antialias: !lite, alpha: true, powerPreference: 'high-performance' }}
       style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
       frameloop={still ? 'demand' : 'always'}
     >
-      <fog attach="fog" args={[theme === 'dark' ? '#07131F' : '#F1EEFF', 10, 22]} />
+      <fog attach="fog" args={[theme === 'dark' ? '#07131F' : '#F1EEFF', 11, 24]} />
       <hemisphereLight
         intensity={theme === 'dark' ? 0.5 : 0.85}
         color="#FFFFFF"
-        groundColor={theme === 'dark' ? '#0B2233' : '#DDEBFF'}
+        groundColor={theme === 'dark' ? '#0B2233' : '#F3E9D2'}
       />
       <ambientLight intensity={theme === 'dark' ? 0.4 : 0.7} />
       <directionalLight position={[6, 8, 6]} intensity={theme === 'dark' ? 1.1 : 1.5} />
       <directionalLight position={[-5, -3, -6]} intensity={theme === 'dark' ? 0.4 : 0.6} color="#CFE8FF" />
-      <pointLight position={[-7, 3, 5]} intensity={26} color="#38BDF8" distance={26} />
-      <pointLight position={[7, -4, 4]} intensity={20} color="#FF9A2E" distance={26} />
-      <pointLight position={[0, 5, -6]} intensity={16} color="#B39DFF" distance={30} />
+      <pointLight position={[-7, 3, 5]} intensity={26} color="#E4CE8F" distance={26} />
+      <pointLight position={[7, -4, 4]} intensity={20} color="#9C8AD8" distance={26} />
+      <pointLight position={[0, 5, -6]} intensity={16} color="#7FD0FF" distance={30} />
 
       <Helix count={count} still={still} progressRef={progressRef} />
       {!lite && <Particles theme={theme} count={140} />}

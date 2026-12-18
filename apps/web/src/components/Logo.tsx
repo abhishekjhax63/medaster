@@ -1,42 +1,37 @@
+import Image from 'next/image';
 import { cn } from '@medaster/design-system';
 
 /**
- * MEDASTER brand mark — a monogram "M" whose central valley doubles as a
- * heartbeat pulse, set in a squircle tile with a champagne-gold gradient and a
- * soft gloss. Rendered inline as SVG so it stays crisp at any size.
+ * MEDASTER brand mark — the glossy champagne-gold "M" emblem with a heartbeat
+ * pulse and a medical cross. The source artwork is a circular emblem; it is
+ * cropped into a circle and lit by a soft breathing halo so it reads as a
+ * premium 3D badge at any size.
  */
-export function MedaMark({ className }: { className?: string }) {
+export function MedaMark({
+  className,
+  glow = true,
+}: {
+  className?: string;
+  glow?: boolean;
+}) {
   return (
-    <span
-      aria-hidden
-      className={cn(
-        'relative inline-flex items-center justify-center rounded-[13px]',
-        'shadow-[0_10px_26px_-8px_rgba(169,130,47,0.7)] ring-1 ring-white/60',
-        className,
-      )}
-    >
-      <svg viewBox="0 0 48 48" className="h-full w-full" fill="none" aria-hidden>
-        <defs>
-          <linearGradient id="medaMarkFill" x1="5" y1="3" x2="43" y2="45" gradientUnits="userSpaceOnUse">
-            <stop offset="0" stopColor="#E4CE8F" />
-            <stop offset="0.52" stopColor="#A9822F" />
-            <stop offset="1" stopColor="#7A5C1C" />
-          </linearGradient>
-          <linearGradient id="medaMarkGloss" x1="24" y1="2" x2="24" y2="26" gradientUnits="userSpaceOnUse">
-            <stop offset="0" stopColor="#FFFFFF" stopOpacity="0.42" />
-            <stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        <rect x="1" y="1" width="46" height="46" rx="15" fill="url(#medaMarkFill)" />
-        <rect x="1" y="1" width="46" height="46" rx="15" fill="url(#medaMarkGloss)" />
-        <path
-          d="M13 34V15.5l7 7 2.5-3.5 2 7 2-7 2.5 3.5 6-7V34"
-          stroke="#FFFFFF"
-          strokeWidth="3.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+    <span className={cn('relative isolate inline-flex items-center justify-center', className)}>
+      {glow && (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-0 rounded-full bg-[radial-gradient(circle_at_50%_50%,rgba(201,164,76,0.6),transparent_68%)] blur-md animate-brand-glow"
         />
-      </svg>
+      )}
+      <span className="relative h-full w-full overflow-hidden rounded-full ring-1 ring-meda-primary/25 shadow-[0_10px_26px_-8px_rgba(169,130,47,0.6),inset_0_1px_0_rgba(255,255,255,0.5)]">
+        <Image
+          src="/logo-medaster.png"
+          alt="MEDASTER"
+          fill
+          sizes="128px"
+          priority
+          className="scale-[1.22] object-cover"
+        />
+      </span>
     </span>
   );
 }

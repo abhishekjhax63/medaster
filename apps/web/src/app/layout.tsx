@@ -30,7 +30,11 @@ export const metadata: Metadata = {
   },
   twitter: { card: 'summary_large_image', title, description },
   icons: {
-    icon: [{ url: '/favicon.svg', type: 'image/svg+xml' }],
+    icon: [
+      { url: '/icon.png', type: 'image/png' },
+      { url: '/favicon.svg', type: 'image/svg+xml' },
+    ],
+    apple: [{ url: '/icon.png' }],
   },
 };
 

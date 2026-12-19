@@ -30,15 +30,34 @@ export function FieldWrapper({ label, hint, error, requiredMark, children }: Fie
   );
 }
 
-export type InputProps = InputHTMLAttributes<HTMLInputElement> & FieldProps;
+export type InputProps = InputHTMLAttributes<HTMLInputElement> &
+  FieldProps & {
+    /** Rendered inside the field on the trailing edge (e.g. a reveal toggle). */
+    endAdornment?: React.ReactNode;
+  };
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
-  { className, label, hint, error, requiredMark, ...rest },
+  { className, label, hint, error, requiredMark, endAdornment, ...rest },
   ref,
 ) {
   return (
     <FieldWrapper label={label} hint={hint} error={error} requiredMark={requiredMark}>
-      <input ref={ref} className={cn(base, 'h-11', error && 'border-meda-danger ring-4 ring-red-500/10', className)} {...rest} />
+      <span className="relative block">
+        <input
+          ref={ref}
+          className={cn(
+            base,
+            'h-11',
+            endAdornment && 'pr-12',
+            error && 'border-meda-danger ring-4 ring-red-500/10',
+            className,
+          )}
+          {...rest}
+        />
+        {endAdornment && (
+          <span className="absolute inset-y-0 right-0 flex items-center pr-1.5">{endAdornment}</span>
+        )}
+      </span>
     </FieldWrapper>
   );
 });

@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Button, Input, Select } from '@medaster/design-system';
 import { registerSchema } from '@medaster/validation';
 import { useAuth } from '@/lib/auth';
+import { PasswordInput } from './PasswordInput';
 
 type Contact = 'email' | 'phone';
 
@@ -108,9 +109,8 @@ export function RegisterForm() {
         />
       )}
 
-      <Input
+      <PasswordInput
         label="Password"
-        type="password"
         placeholder="At least 8 characters"
         autoComplete="new-password"
         value={password}

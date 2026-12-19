@@ -116,6 +116,11 @@ export interface MedasterClientOptions {
   getToken?: () => string | null | undefined;
   onUnauthorized?: () => void;
   fetchImpl?: typeof fetch;
+  /**
+   * True while an isolated sandbox session is active. When set, live streams
+   * are disabled so no connection is attempted against a real backend.
+   */
+  isSandbox?: () => boolean;
 }
 
 type QueryValue = string | number | boolean | undefined | null;
@@ -609,6 +614,8 @@ export class MedasterClient {
     onMessage: (event: { type: string; payload: unknown }) => void,
     onError?: (err: unknown) => void,
   ): () => void {
+    // Sandbox sessions never open a real stream connection.
+    if (this.options.isSandbox?.()) return () => {};
     const url = `${this.baseUrl}/api/v1/stream`;
     const EventSourceImpl: typeof EventSource | undefined = (globalThis as { EventSource?: typeof EventSource })
       .EventSource;

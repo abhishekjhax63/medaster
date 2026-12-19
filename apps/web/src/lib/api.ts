@@ -1,4 +1,5 @@
 import { createMedasterClient, MedasterApiError } from '@medaster/api-client';
+import { isSandboxActive, sandboxFetch } from './sandbox';
 
 // Browser requests are made same-origin (`/api/v1/...`) and proxied to the API
 // by the Next.js rewrite in next.config.mjs. This avoids mixed-content /
@@ -40,6 +41,10 @@ export function setStoredDemo(demo: boolean): void {
 export const api = createMedasterClient({
   baseUrl: API_URL,
   getToken: getStoredToken,
+  // While an isolated sandbox session is active, every request is served from
+  // the in-browser demonstration layer — never the network. See `sandbox.ts`.
+  fetchImpl: (input, init) => (isSandboxActive() ? sandboxFetch(input, init) : fetch(input, init)),
+  isSandbox: isSandboxActive,
   onUnauthorized: () => {
     setStoredToken(null);
     if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/login')) {

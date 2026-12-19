@@ -86,7 +86,7 @@ const ROLE_LABELS: Record<string, string> = {
 };
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { user, profile, ready, isAuthenticated, isDemo, resetDemo, logout } = useAuth();
+  const { user, profile, ready, isAuthenticated, isDemo, isSandbox, resetDemo, logout } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -192,7 +192,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {isDemo && (
               <div className="flex items-center gap-2 rounded-full border border-meda-primary/40 bg-meda-primary-soft px-3 py-1.5">
                 <span className="h-2 w-2 animate-pulse rounded-full bg-meda-primary" />
-                <span className="hidden text-xs font-semibold text-meda-green-deep sm:inline">Demo mode</span>
+                <span className="hidden text-xs font-semibold text-meda-green-deep sm:inline">
+                  {isSandbox ? 'Sandbox demo · sample data' : 'Demo mode'}
+                </span>
                 <button
                   type="button"
                   onClick={() => void resetDemo()}

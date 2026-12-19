@@ -7,6 +7,7 @@ import { Button, Input } from '@medaster/design-system';
 import { loginSchema } from '@medaster/validation';
 import { useAuth } from '@/lib/auth';
 import { api } from '@/lib/api';
+import { PasswordInput } from './PasswordInput';
 
 type Mode = 'password' | 'otp' | 'reset';
 
@@ -182,9 +183,8 @@ export function LoginForm() {
 
       {mode === 'password' ? (
         <>
-          <Input
+          <PasswordInput
             label="Password"
-            type="password"
             autoComplete="current-password"
             placeholder="••••••••"
             value={password}
@@ -211,9 +211,8 @@ export function LoginForm() {
             onChange={(e) => setOtp(e.target.value)}
             requiredMark
           />
-          <Input
+          <PasswordInput
             label="New password"
-            type="password"
             autoComplete="new-password"
             placeholder="At least 8 characters"
             value={newPassword}

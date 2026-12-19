@@ -30,13 +30,25 @@ const STRAND_OFFSET = THREE.MathUtils.degToRad(150);
 
 type Base = 'A' | 'T' | 'G' | 'C';
 
-/** The four nucleobases, each with its own hue (A/T/G/C). */
-const BASE_HEX: Record<Base, string> = {
-  A: '#F4689A', // adenine — rose
-  T: '#4FC3F7', // thymine — sky
-  G: '#34D399', // guanine — emerald
-  C: '#FBBF24', // cytosine — amber
+// --- Pearl / glass palette (muted, no saturated hues) ------------------------
+/** Strand A — cool pearl / silver. */
+const STRAND_A = '#E9ECF2';
+/** Strand B — subtle champagne. */
+const STRAND_B = '#DCC79A';
+
+/**
+ * Nucleotide tints — a small, muted set. Each base keeps a faint identity while
+ * staying in the pearl/silver/champagne/sapphire family.
+ */
+const NODE_HEX: Record<Base, string> = {
+  A: '#F2F4F8', // pearl white
+  T: '#D9DEE7', // soft silver
+  G: '#E4D3A8', // pale champagne
+  C: '#B9CBE3', // faint sapphire
 };
+
+/** Base-pair rungs — the two halves stay subtly distinguishable. */
+const RUNG_HEX: [string, string] = ['#E4D3A8', '#D9CDA0'];
 
 /** Watson–Crick complement so every pair is chemically plausible. */
 function complement(base: Base): Base {
@@ -64,7 +76,8 @@ interface StrandBuild {
 }
 
 /**
- * A realistic B-DNA double helix.
+ * A realistic B-DNA double helix rendered as translucent, pearl/glass-like
+ * molecular matter.
  *
  * - Two antiparallel sugar–phosphate backbones modelled as smooth tubes wound
  *   around a common axis, right-handed, ~10.5 base pairs per turn.
@@ -135,13 +148,15 @@ function Helix({
     const dir = new THREE.Vector3();
     const mid = new THREE.Vector3();
     const rungDir = new THREE.Vector3();
-    const colorA = new THREE.Color();
-    const colorB = new THREE.Color();
+    const nodeA = new THREE.Color();
+    const nodeB = new THREE.Color();
+    const rungColorA = new THREE.Color(RUNG_HEX[0]);
+    const rungColorB = new THREE.Color(RUNG_HEX[1]);
 
     for (let i = 0; i < count; i++) {
       const base = bases[i];
-      colorA.set(BASE_HEX[base]);
-      colorB.set(BASE_HEX[complement(base)]);
+      nodeA.set(NODE_HEX[base]);
+      nodeB.set(NODE_HEX[complement(base)]);
 
       // Nucleotide spheres — one per strand, tinted per base.
       dummy.position.copy(a[i]);
@@ -149,15 +164,15 @@ function Helix({
       dummy.scale.setScalar(0.15);
       dummy.updateMatrix();
       nodesA.current?.setMatrixAt(i, dummy.matrix);
-      nodesA.current?.setColorAt(i, colorA);
+      nodesA.current?.setColorAt(i, nodeA);
 
       dummy.position.copy(b[i]);
       dummy.updateMatrix();
       nodesB.current?.setMatrixAt(i, dummy.matrix);
-      nodesB.current?.setColorAt(i, colorB);
+      nodesB.current?.setColorAt(i, nodeB);
 
-      // Base-pair rung — split into two halves meeting at the axis, each
-      // tinted by its own base so an A–T / G–C pair reads as two nucleotides.
+      // Base-pair rung — split into two halves meeting at the axis. The halves
+      // stay subtly distinguishable with pale champagne vs pale straw.
       mid.copy(a[i]).add(b[i]).multiplyScalar(0.5);
 
       dir.copy(mid).sub(a[i]);
@@ -167,7 +182,7 @@ function Helix({
       dummy.scale.set(0.05, halfLen, 0.05);
       dummy.updateMatrix();
       rungsA.current?.setMatrixAt(i, dummy.matrix);
-      rungsA.current?.setColorAt(i, colorA);
+      rungsA.current?.setColorAt(i, rungColorA);
 
       dir.copy(b[i]).sub(mid);
       dummy.position.copy(mid).add(b[i]).multiplyScalar(0.5);
@@ -175,7 +190,7 @@ function Helix({
       dummy.scale.set(0.05, halfLen, 0.05);
       dummy.updateMatrix();
       rungsB.current?.setMatrixAt(i, dummy.matrix);
-      rungsB.current?.setColorAt(i, colorB);
+      rungsB.current?.setColorAt(i, rungColorB);
 
       // Hydrogen bonds — 2 for A–T, 3 for G–C — beads clustered at the centre.
       rungDir.copy(b[i]).sub(a[i]).normalize();
@@ -232,95 +247,183 @@ function Helix({
   return (
     <group rotation={[0, 0, -0.16]}>
       <group ref={group}>
-        {/* Sugar-phosphate backbones — smooth glossy tubes. */}
+        {/* Sugar-phosphate backbones — translucent pearl / champagne glass. */}
         <mesh geometry={tubeA} frustumCulled={false}>
           <meshPhysicalMaterial
-            color="#E7D296"
-            emissive="#A9822F"
-            emissiveIntensity={0.35}
-            metalness={0.55}
-            roughness={0.22}
+            color={STRAND_A}
+            metalness={0}
+            roughness={0.12}
+            transmission={0.92}
+            thickness={1.1}
+            ior={1.47}
             clearcoat={1}
-            clearcoatRoughness={0.15}
+            clearcoatRoughness={0.08}
+            attenuationColor={STRAND_A}
+            attenuationDistance={4.5}
+            envMapIntensity={1.15}
           />
         </mesh>
         <mesh geometry={tubeB} frustumCulled={false}>
           <meshPhysicalMaterial
-            color="#A491DE"
-            emissive="#5B4B9E"
-            emissiveIntensity={0.35}
-            metalness={0.45}
-            roughness={0.24}
+            color={STRAND_B}
+            metalness={0}
+            roughness={0.16}
+            transmission={0.9}
+            thickness={1.1}
+            ior={1.45}
             clearcoat={1}
-            clearcoatRoughness={0.18}
+            clearcoatRoughness={0.1}
+            attenuationColor={STRAND_B}
+            attenuationDistance={4}
+            envMapIntensity={1.1}
           />
         </mesh>
 
-        {/* Nucleotides — glossy, wax-like spheres; colour from the per-instance tint. */}
+        {/* Nucleotides — translucent pearl-glass spheres; tint from the per-instance colour. */}
         <instancedMesh ref={nodesA} args={[undefined, undefined, count]} frustumCulled={false}>
           <sphereGeometry args={[1, 24, 24]} />
           <meshPhysicalMaterial
             color="#ffffff"
-            emissive="#2A2F4A"
-            emissiveIntensity={0.25}
-            metalness={0.1}
-            roughness={0.2}
+            metalness={0}
+            roughness={0.09}
+            transmission={0.95}
+            thickness={0.7}
+            ior={1.48}
             clearcoat={1}
-            clearcoatRoughness={0.1}
-            sheen={0.6}
-            sheenColor="#ffffff"
+            clearcoatRoughness={0.08}
+            sheen={0.5}
+            sheenRoughness={0.4}
+            sheenColor="#F4F7FF"
+            envMapIntensity={1.05}
           />
         </instancedMesh>
         <instancedMesh ref={nodesB} args={[undefined, undefined, count]} frustumCulled={false}>
           <sphereGeometry args={[1, 24, 24]} />
           <meshPhysicalMaterial
             color="#ffffff"
-            emissive="#2A2F4A"
-            emissiveIntensity={0.25}
-            metalness={0.1}
-            roughness={0.2}
+            metalness={0}
+            roughness={0.1}
+            transmission={0.94}
+            thickness={0.7}
+            ior={1.46}
             clearcoat={1}
             clearcoatRoughness={0.1}
-            sheen={0.6}
-            sheenColor="#ffffff"
+            sheen={0.55}
+            sheenRoughness={0.4}
+            sheenColor="#FFF6E4"
+            envMapIntensity={1.05}
           />
         </instancedMesh>
 
-        {/* Base-pair rungs — two halves coloured by each base of the pair. */}
+        {/* Base-pair rungs — semi-translucent pale rods (champagne / straw). */}
         <instancedMesh ref={rungsA} args={[undefined, undefined, count]} frustumCulled={false}>
           <cylinderGeometry args={[1, 1, 1, 8]} />
           <meshPhysicalMaterial
             color="#ffffff"
-            emissive="#1A1A28"
-            emissiveIntensity={0.28}
-            metalness={0.1}
+            metalness={0}
             roughness={0.32}
+            transmission={0.42}
+            thickness={0.5}
+            ior={1.4}
             clearcoat={0.6}
+            clearcoatRoughness={0.2}
+            envMapIntensity={0.8}
           />
         </instancedMesh>
         <instancedMesh ref={rungsB} args={[undefined, undefined, count]} frustumCulled={false}>
           <cylinderGeometry args={[1, 1, 1, 8]} />
           <meshPhysicalMaterial
             color="#ffffff"
-            emissive="#1A1A28"
-            emissiveIntensity={0.28}
-            metalness={0.1}
-            roughness={0.32}
-            clearcoat={0.6}
+            metalness={0}
+            roughness={0.34}
+            transmission={0.42}
+            thickness={0.5}
+            ior={1.4}
+            clearcoat={0.55}
+            clearcoatRoughness={0.22}
+            envMapIntensity={0.8}
           />
         </instancedMesh>
 
-        {/* Hydrogen bonds — bright beads between the paired bases. */}
+        {/* Hydrogen bonds — faint warm-white beads between the paired bases. */}
         <instancedMesh ref={bonds} args={[undefined, undefined, count * 3]} frustumCulled={false}>
           <sphereGeometry args={[1, 10, 10]} />
-          <meshBasicMaterial color="#FFFFFF" transparent opacity={0.9} />
+          <meshBasicMaterial color="#FBF6EA" transparent opacity={0.5} depthWrite={false} />
         </instancedMesh>
       </group>
     </group>
   );
 }
 
-/** Slow-drifting molecular particles for depth. */
+/**
+ * Builds a small procedural studio environment map at runtime (no assets, no
+ * extra deps). A soft equirectangular gradient — bright top light, mid horizon,
+ * darker floor, with a warm champagne patch and a cool blue patch — is run
+ * through `THREE.PMREMGenerator` and assigned as the scene environment so the
+ * glass materials refract and reflect. Disposed on unmount.
+ */
+function StudioEnvironment({ theme }: { theme: 'light' | 'dark' }) {
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  const invalidate = useThree((s) => s.invalidate);
+
+  useEffect(() => {
+    const w = 1024;
+    const h = 512;
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    // Vertical studio gradient: bright top light → cool horizon → darker floor.
+    const sky = ctx.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, '#ffffff');
+    sky.addColorStop(0.42, '#eef1f6');
+    sky.addColorStop(0.52, '#cdd6e2');
+    sky.addColorStop(1, theme === 'dark' ? '#2b3038' : '#6b7078');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, h);
+
+    // Warm champagne patch (upper-left) — soft key reflection.
+    const warm = ctx.createRadialGradient(w * 0.28, h * 0.3, 0, w * 0.28, h * 0.3, w * 0.36);
+    warm.addColorStop(0, 'rgba(242, 222, 170, 0.9)');
+    warm.addColorStop(1, 'rgba(242, 222, 170, 0)');
+    ctx.fillStyle = warm;
+    ctx.fillRect(0, 0, w, h);
+
+    // Cool sapphire patch (right) — soft rim reflection.
+    const cool = ctx.createRadialGradient(w * 0.8, h * 0.4, 0, w * 0.8, h * 0.4, w * 0.38);
+    cool.addColorStop(0, 'rgba(150, 190, 235, 0.72)');
+    cool.addColorStop(1, 'rgba(150, 190, 235, 0)');
+    ctx.fillStyle = cool;
+    ctx.fillRect(0, 0, w, h);
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.mapping = THREE.EquirectangularReflectionMapping;
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.needsUpdate = true;
+
+    const pmrem = new THREE.PMREMGenerator(gl);
+    pmrem.compileEquirectangularShader();
+    const renderTarget = pmrem.fromEquirectangular(texture);
+    scene.environment = renderTarget.texture;
+
+    texture.dispose();
+    pmrem.dispose();
+    invalidate();
+
+    return () => {
+      scene.environment = null;
+      renderTarget.dispose();
+      invalidate();
+    };
+  }, [gl, scene, invalidate, theme]);
+
+  return null;
+}
+
+/** Fine, low-opacity drifting molecular dust for depth. */
 function Particles({ theme, count }: { theme: 'light' | 'dark'; count: number }) {
   const ref = useRef<THREE.Points>(null);
 
@@ -345,10 +448,10 @@ function Particles({ theme, count }: { theme: 'light' | 'dark'; count: number })
   return (
     <points ref={ref} geometry={geometry} frustumCulled={false}>
       <pointsMaterial
-        size={0.075}
-        color={theme === 'dark' ? '#F2DEA6' : '#B49A5A'}
+        size={0.04}
+        color={theme === 'dark' ? '#EAE6DA' : '#9AA0AA'}
         transparent
-        opacity={theme === 'dark' ? 0.7 : 0.35}
+        opacity={theme === 'dark' ? 0.42 : 0.22}
         sizeAttenuation
         depthWrite={false}
       />
@@ -373,17 +476,37 @@ export default function DnaScene({
       frameloop={still ? 'demand' : 'always'}
     >
       <fog attach="fog" args={[theme === 'dark' ? '#07131F' : '#F1EEFF', 11, 24]} />
+      <StudioEnvironment theme={theme} />
+
+      {/* Cinematic studio lighting — soft key + cool fill + rim, no colour cast. */}
+      <ambientLight intensity={theme === 'dark' ? 0.35 : 0.55} />
       <hemisphereLight
-        intensity={theme === 'dark' ? 0.5 : 0.85}
+        intensity={theme === 'dark' ? 0.45 : 0.6}
         color="#FFFFFF"
-        groundColor={theme === 'dark' ? '#0B2233' : '#F3E9D2'}
+        groundColor={theme === 'dark' ? '#0B2233' : '#EFE6D2'}
       />
-      <ambientLight intensity={theme === 'dark' ? 0.4 : 0.7} />
-      <directionalLight position={[6, 8, 6]} intensity={theme === 'dark' ? 1.1 : 1.5} />
-      <directionalLight position={[-5, -3, -6]} intensity={theme === 'dark' ? 0.4 : 0.6} color="#CFE8FF" />
-      <pointLight position={[-7, 3, 5]} intensity={26} color="#E4CE8F" distance={26} />
-      <pointLight position={[7, -4, 4]} intensity={20} color="#9C8AD8" distance={26} />
-      <pointLight position={[0, 5, -6]} intensity={16} color="#7FD0FF" distance={30} />
+      <directionalLight
+        position={[7, 9, 6]}
+        intensity={theme === 'dark' ? 1.6 : 2}
+        color="#FFF6E8"
+      />
+      <directionalLight
+        position={[-6, 2, 5]}
+        intensity={theme === 'dark' ? 0.5 : 0.7}
+        color="#DCE8F5"
+      />
+      <directionalLight
+        position={[-2, 4, -8]}
+        intensity={theme === 'dark' ? 1.2 : 1.4}
+        color="#EAF1FF"
+      />
+      <pointLight
+        position={[-6, 5, 4]}
+        intensity={theme === 'dark' ? 12 : 6}
+        color="#F2E2BB"
+        distance={34}
+        decay={2}
+      />
 
       <Helix count={count} still={still} progressRef={progressRef} />
       {!lite && <Particles theme={theme} count={140} />}

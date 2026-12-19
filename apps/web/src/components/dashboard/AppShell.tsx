@@ -86,7 +86,7 @@ const ROLE_LABELS: Record<string, string> = {
 };
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { user, profile, ready, isAuthenticated, logout } = useAuth();
+  const { user, profile, ready, isAuthenticated, isDemo, resetDemo, logout } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -188,23 +188,38 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </span>
           </div>
 
-          <div className="hidden items-center gap-3 sm:flex">
-            <Link
-              href="/dashboard/emergency"
-              className="rounded-full bg-red-50 px-4 py-2 text-xs font-bold uppercase tracking-wide text-red-600 transition hover:bg-red-100"
-            >
-              Emergency
-            </Link>
-            <Link
-              href="/dashboard/ai"
-              className="text-sm font-medium text-meda-ink-secondary transition hover:text-meda-ink"
-            >
-              Ask MEDASTER AI
-            </Link>
+          <div className="flex items-center gap-3">
+            {isDemo && (
+              <div className="flex items-center gap-2 rounded-full border border-meda-primary/40 bg-meda-primary-soft px-3 py-1.5">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-meda-primary" />
+                <span className="hidden text-xs font-semibold text-meda-green-deep sm:inline">Demo mode</span>
+                <button
+                  type="button"
+                  onClick={() => void resetDemo()}
+                  className="text-xs font-semibold text-meda-ink-secondary underline-offset-2 transition hover:text-meda-ink hover:underline"
+                >
+                  Reset
+                </button>
+              </div>
+            )}
+            <div className="hidden items-center gap-3 sm:flex">
+              <Link
+                href="/dashboard/emergency"
+                className="rounded-full bg-red-50 px-4 py-2 text-xs font-bold uppercase tracking-wide text-red-600 transition hover:bg-red-100"
+              >
+                Emergency
+              </Link>
+              <Link
+                href="/dashboard/ai"
+                className="text-sm font-medium text-meda-ink-secondary transition hover:text-meda-ink"
+              >
+                Ask MEDASTER AI
+              </Link>
+            </div>
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-meda-lavender to-meda-blush text-xs font-bold text-meda-ink sm:hidden">
+              {initials(displayName)}
+            </span>
           </div>
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-meda-lavender to-meda-blush text-xs font-bold text-meda-ink sm:hidden">
-            {initials(displayName)}
-          </span>
         </header>
 
         {menuOpen && (

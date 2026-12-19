@@ -81,13 +81,7 @@ export function Preloader() {
       />
 
       <div className="meda-splash-enter relative flex flex-col items-center gap-6 px-6 text-center">
-        <span className="relative">
-          <span
-            aria-hidden
-            className="absolute inset-0 -z-10 scale-150 rounded-full bg-[#A9822F] opacity-20 blur-2xl"
-          />
-          <MedaMark className="h-[84px] w-[84px]" />
-        </span>
+        <MedaMark className="h-[84px] w-[84px]" />
 
         <span className="flex flex-col items-center">
           <span className="text-3xl font-extrabold tracking-tight text-meda-ink">MEDASTER</span>

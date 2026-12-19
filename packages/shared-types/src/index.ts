@@ -10,11 +10,14 @@ export const MEDASTER_BRAND = {
   heroSupport:
     'From life-saving emergency assistance to intelligent medical guidance, MEDASTER connects you with the healthcare support you need.',
   colors: {
-    primaryGold: '#A9822F',
-    accentChampagne: '#E4CE8F',
-    deepCharcoal: '#1E2126',
-    warmIvory: '#FAF7F0',
-    emergencyRed: '#C0392B',
+    primaryGold: '#C7A45D',
+    accentChampagne: '#D9BE7C',
+    softYellow: '#F5E8BD',
+    deepCharcoal: '#17212B',
+    deepMedicalNavy: '#0B1925',
+    warmIvory: '#FAF8F2',
+    mutedLavender: '#EAE8F7',
+    emergencyRed: '#DC3545',
     white: '#FFFFFF',
   },
 } as const;

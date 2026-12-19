@@ -40,6 +40,18 @@ export function newTokenId(): string {
   return randomUUID();
 }
 
+/**
+ * Isolated demo identity used by the one-click Hackathon Demo Login. The
+ * account is seeded with clearly-labelled synthetic data and a short-lived,
+ * cancellable session. Demo accounts must never trigger real-world side
+ * effects (no real SMS, bookings or payments).
+ */
+export const DEMO_PATIENT_EMAIL = 'patient@medaster.demo';
+
+export function isDemoAccount(email?: string | null): boolean {
+  return typeof email === 'string' && email.toLowerCase().endsWith('@medaster.demo');
+}
+
 export function generateOtp(length = 6): string {
   const digits = '0123456789';
   let out = '';

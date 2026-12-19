@@ -12,8 +12,16 @@ import {
 import { prisma } from '../lib/prisma.js';
 import { asHandler } from '../lib/route.js';
 import { created, ok, parseOrThrow } from '../lib/http.js';
-import { conflict, notFound, unauthorized } from '../lib/errors.js';
-import { comparePassword, generateOtp, hashPassword, newTokenId, sha256, signAccessToken } from '../lib/auth.js';
+import { conflict, forbidden, notFound, serviceUnavailable, unauthorized } from '../lib/errors.js';
+import {
+  comparePassword,
+  DEMO_PATIENT_EMAIL,
+  generateOtp,
+  hashPassword,
+  newTokenId,
+  sha256,
+  signAccessToken,
+} from '../lib/auth.js';
 import { audit } from '../lib/audit.js';
 import { env, isDemoMode } from '../env.js';
 import { logger } from '../lib/logger.js';
@@ -155,6 +163,49 @@ authRouter.post(
     const session = await issueSession(user, res, req);
     await audit({ action: 'auth.login', entity: 'User', entityId: user.id, actorUserId: user.id, actorRole: user.role as User['role'], req });
     ok(res, session);
+  }),
+);
+
+/**
+ * One-click Hackathon Demo Login.
+ *
+ * Authenticates the isolated, clearly-labelled demo patient so a judge can
+ * enter MEDASTER without typing an email, password or OTP. This is NOT a
+ * production bypass: it only works when the platform runs in demo mode
+ * (MEDASTER_MODE=demo), it never creates or mutates a real account, it issues
+ * a normal revocable session, and every demo account is barred from real-world
+ * side effects (see `isDemoAccount` guards). The demo patient only ever sees
+ * its own synthetic record.
+ */
+authRouter.post(
+  '/demo',
+  authLimiter,
+  asHandler(async (req, res) => {
+    if (!isDemoMode) {
+      throw forbidden(
+        'Hackathon Demo Login is disabled on this deployment. Set MEDASTER_MODE=demo to enable it.',
+      );
+    }
+
+    const user = await prisma.user.findUnique({ where: { email: DEMO_PATIENT_EMAIL } });
+    if (!user || !user.isActive || user.deletedAt) {
+      throw serviceUnavailable(
+        'The demo environment has not been provisioned yet. Run the MEDASTER seed (npm run db:seed) to enable Hackathon Demo Login.',
+      );
+    }
+
+    await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
+    const session = await issueSession(user, res, req);
+    await audit({
+      action: 'auth.demo.login',
+      entity: 'User',
+      entityId: user.id,
+      actorUserId: user.id,
+      actorRole: user.role as User['role'],
+      metadata: { demo: true },
+      req,
+    });
+    ok(res, session, { demoMode: true });
   }),
 );
 

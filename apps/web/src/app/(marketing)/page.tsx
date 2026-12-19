@@ -2,8 +2,8 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import { Badge, Card, SectionHeading } from '@medaster/design-system';
 import { PlatformStatusStrip } from '@/components/site/PlatformStatusStrip';
-import { FloatingMedicalObjects } from '@/components/site/FloatingMedicalObjects';
 import { ButtonLink } from '@/components/site/ButtonLink';
+import { DemoLoginButton } from '@/components/auth/DemoLoginButton';
 import { DnaBackdrop } from '@/components/three/DnaBackdrop';
 import { MotionItem, MotionReveal, MotionStagger, WordReveal } from '@/components/site/Motion';
 import { Faq } from '@/components/site/Faq';
@@ -245,42 +245,47 @@ const FAQ_ITEMS = [
 export default function LandingPage() {
   return (
     <>
-      {/* Hero — cinematic, signature DNA behind the headline */}
-      <section className="relative overflow-hidden bg-[radial-gradient(125%_120%_at_50%_-10%,#123448_0%,#091C27_48%,#050B12_100%)]">
-        <DnaBackdrop theme="dark" opacity={0.92} />
-        <FloatingMedicalObjects />
+      {/* Hero — cinematic DNA with the headline and CTAs beside it */}
+      <section className="relative overflow-hidden bg-[radial-gradient(125%_120%_at_72%_-10%,#123448_0%,#091C27_48%,#050B12_100%)]">
+        <DnaBackdrop theme="dark" opacity={0.95} align="right" />
 
-        <div className="meda-container relative py-20 text-center lg:py-28">
-          <div className="mx-auto max-w-3xl">
-            <MotionReveal>
-              <span className="mb-6 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-white/85 backdrop-blur">
-                Emergency response · Blood · Beds · AI
-              </span>
-            </MotionReveal>
-            <h1 className="meda-display text-4xl leading-[1.05] text-white sm:text-5xl lg:text-[4.25rem]">
-              <WordReveal
-                text="Healthcare, reimagined for everyone."
-                highlight={[1]}
-                accentClassName="meda-display-italic text-meda-primary"
-              />
-            </h1>
-            <MotionReveal delay={120}>
-              <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-white/75">
-                From life-saving emergency assistance to intelligent medical guidance, MEDASTER connects
-                people with the healthcare support they need.
-              </p>
-            </MotionReveal>
+        <div className="meda-container relative py-20 lg:py-28">
+          <div className="grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr]">
+            <div className="max-w-xl text-center lg:text-left">
+              <MotionReveal>
+                <span className="mb-6 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-white/85 backdrop-blur">
+                  Healthcare technology · Emergency · Blood · Beds · AI
+                </span>
+              </MotionReveal>
+              <h1 className="meda-display text-4xl leading-[1.05] text-white sm:text-5xl lg:text-[4rem]">
+                <WordReveal
+                  text="Healthcare, reimagined for everyone."
+                  highlight={[1]}
+                  accentClassName="meda-display-italic text-meda-primary"
+                />
+              </h1>
+              <MotionReveal delay={120}>
+                <p className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-white/75 lg:mx-0">
+                  One intelligent platform connecting emergency assistance, medical insights, doctors,
+                  hospitals, blood banks and diagnostic services.
+                </p>
+              </MotionReveal>
 
-            <MotionReveal delay={200}>
-              <div className="mt-9 flex flex-wrap justify-center gap-3">
-                <ButtonLink href="/register" size="lg" variant="primary">
-                  Get started free
-                </ButtonLink>
-                <ButtonLink href="/features" size="lg" variant="secondary">
-                  Explore MEDASTER
-                </ButtonLink>
-              </div>
-            </MotionReveal>
+              <MotionReveal delay={200}>
+                <div className="mt-9 flex flex-wrap justify-center gap-3 lg:justify-start">
+                  <ButtonLink href="/register" size="lg" variant="primary">
+                    Get started free
+                  </ButtonLink>
+                  <DemoLoginButton size="lg" variant="accent" label="Hackathon Demo Login" />
+                  <ButtonLink href="/features" size="lg" variant="secondary">
+                    Explore MEDASTER
+                  </ButtonLink>
+                </div>
+              </MotionReveal>
+            </div>
+
+            {/* The photorealistic DNA occupies this column (DnaBackdrop align="right"). */}
+            <div aria-hidden className="hidden min-h-[26rem] lg:block" />
           </div>
 
           {/* Assistant / capability panel */}

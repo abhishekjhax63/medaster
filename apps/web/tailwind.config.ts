@@ -37,14 +37,14 @@ const config: Config = {
       backgroundImage: {
         /* MEDASTER hero surface — warm ivory with a whisper of champagne */
         'meda-hero':
-          'linear-gradient(135deg, #FAF7F0 0%, #F7F0DF 38%, #F6EEE2 68%, #E6E2F2 100%)',
+          'linear-gradient(135deg, #FAF8F2 0%, #F5E8BD 38%, #F6EEE2 68%, #EAE8F7 100%)',
         'meda-pastel':
-          'linear-gradient(135deg, #FAF7F0 0%, #F7F0DF 38%, #F6EEE2 68%, #E6E2F2 100%)',
+          'linear-gradient(135deg, #FAF8F2 0%, #F5E8BD 38%, #F6EEE2 68%, #EAE8F7 100%)',
         /* Soft radial ivory/champagne/lavender atmosphere for large sections */
         'meda-mesh':
-          'radial-gradient(900px 520px at 8% -5%, rgba(247,240,223,0.95), transparent 62%), radial-gradient(760px 460px at 96% 8%, rgba(230,226,242,0.85), transparent 60%), radial-gradient(680px 420px at 50% 108%, rgba(228,206,143,0.35), transparent 62%)',
+          'radial-gradient(900px 520px at 8% -5%, rgba(245,232,189,0.95), transparent 62%), radial-gradient(760px 460px at 96% 8%, rgba(234,232,247,0.9), transparent 60%), radial-gradient(680px 420px at 50% 108%, rgba(199,164,93,0.35), transparent 62%)',
         'meda-aurora':
-          'radial-gradient(1100px 620px at 0% 0%, rgba(247,240,223,0.9), transparent 58%), radial-gradient(900px 560px at 100% 0%, rgba(230,226,242,0.7), transparent 58%), radial-gradient(900px 620px at 50% 100%, rgba(228,206,143,0.28), transparent 60%), linear-gradient(180deg, #FAF7F0 0%, #F5F2EC 100%)',
+          'radial-gradient(1100px 620px at 0% 0%, rgba(245,232,189,0.9), transparent 58%), radial-gradient(900px 560px at 100% 0%, rgba(234,232,247,0.75), transparent 58%), radial-gradient(900px 620px at 50% 100%, rgba(199,164,93,0.28), transparent 60%), linear-gradient(180deg, #FAF8F2 0%, #F5F2EC 100%)',
       },
       keyframes: {
         'fade-up': {

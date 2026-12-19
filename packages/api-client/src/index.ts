@@ -231,6 +231,13 @@ export class MedasterClient {
   login(body: LoginRequest) {
     return this.post<AuthResponse>('/api/v1/auth/login', body);
   }
+  /**
+   * One-click Hackathon Demo Login. Only available when the API runs in demo
+   * mode; returns an isolated demo-patient session. Never a production bypass.
+   */
+  demoLogin() {
+    return this.post<AuthResponse>('/api/v1/auth/demo');
+  }
   requestOtp(body: OtpRequestRequest) {
     return this.post<{
       sent: boolean;

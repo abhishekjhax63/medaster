@@ -14,6 +14,8 @@ export interface DnaBackdropProps {
   opacity?: number;
   /** Scrim between the DNA and the content — protects heading contrast. */
   scrimClassName?: string;
+  /** Bias the molecule left/right so a text column can sit beside it. */
+  align?: 'center' | 'right';
 }
 
 function clamp01(n: number) {
@@ -46,6 +48,7 @@ export function DnaBackdrop({
   className,
   opacity = 0.9,
   scrimClassName,
+  align = 'center',
 }: DnaBackdropProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const progressRef = useRef(0);
@@ -120,7 +123,10 @@ export function DnaBackdrop({
       className={cn('pointer-events-none absolute inset-0 overflow-hidden', className)}
     >
       {showScene ? (
-        <div className="absolute inset-0" style={{ opacity }}>
+        <div
+          className={cn('absolute inset-0', align === 'right' && 'lg:translate-x-[26%]')}
+          style={{ opacity }}
+        >
           <DnaScene progressRef={progressRef} theme={theme} lite={lite} still={still} />
         </div>
       ) : (

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none" role="img" aria-label="MEDASTER">
+  <title>MEDASTER</title>
+  <mask id="medaApexSymbol" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+    <rect width="64" height="64" fill="#ffffff" />
+    <path d="M27.5 33h9M32 28.5v9" fill="none" stroke="#000000" stroke-width="4" />
+  </mask>
+  <g mask="url(#medaApexSymbol)">
+    <path
+      d="M17 50V14l15 20 15-20v36"
+      fill="none"
+      stroke="#C7A45D"
+      stroke-width="9.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+  </g>
+</svg>

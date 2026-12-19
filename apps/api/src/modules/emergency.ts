@@ -11,6 +11,7 @@ import { conflict, notFound } from '../lib/errors.js';
 import { requireAuth } from '../middleware/auth.js';
 import { emergencyLimiter } from '../middleware/rateLimit.js';
 import { audit } from '../lib/audit.js';
+import { isDemoAccount } from '../lib/auth.js';
 import { eventHub } from '../lib/events.js';
 import { buildEmergencyMessage } from '../providers/sms.js';
 import { canDeliverRealSms, dispatchEmergencyNotifications } from '../services/emergencyDispatch.js';
@@ -257,6 +258,11 @@ emergencyRouter.post(
 
     const isTest = input.triggerType === 'TEST' || profile.testModeEnabled;
 
+    // Demo/hackathon sessions never send real alerts — every SOS from a demo
+    // account is forced into simulated mode so no real SMS is ever attempted.
+    const actor = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
+    const isDemoSos = isTest || isDemoAccount(actor?.email);
+
     // Resolve a readable address when a location is supplied.
     let resolvedAddress = input.resolvedAddress ?? null;
     if (!resolvedAddress && input.location) {
@@ -282,8 +288,8 @@ emergencyRouter.post(
       data: {
         userId,
         triggerType: input.triggerType,
-        status: isTest ? 'SIMULATED' : 'DISPATCHING',
-        isTest,
+        status: isDemoSos ? 'SIMULATED' : 'DISPATCHING',
+        isTest: isDemoSos,
         sensorMeta: input.sensorMeta ? JSON.stringify(input.sensorMeta) : null,
         latitude: input.location?.lat ?? null,
         longitude: input.location?.lng ?? null,
@@ -303,8 +309,8 @@ emergencyRouter.post(
         channel: 'SMS',
         recipient: c.phone,
         messageBody: message,
-        status: isTest ? 'SIMULATED' : 'PENDING',
-        providerName: isTest ? 'simulation' : null,
+        status: isDemoSos ? 'SIMULATED' : 'PENDING',
+        providerName: isDemoSos ? 'simulation' : null,
       })),
     });
 
@@ -314,16 +320,16 @@ emergencyRouter.post(
     });
 
     // Real alerts dispatch even in demo mode when a live gateway is configured;
-    // only TEST alerts (and the console provider) stay simulated.
+    // only TEST alerts and demo/hackathon accounts stay simulated.
     let dispatchStarted = false;
-    if (!isTest) {
+    if (!isDemoSos) {
       const dispatched = await dispatchEmergencyNotifications(event.id);
       dispatchStarted = dispatched;
     }
 
-    eventHub.publish('emergency.created', { eventId: event.id, userId, isTest });
+    eventHub.publish('emergency.created', { eventId: event.id, userId, isTest: isDemoSos });
 
-    const simulated = isTest || !canDeliverRealSms();
+    const simulated = isDemoSos || !canDeliverRealSms();
     const deliveryPreview = simulated
       ? profile.contacts.map((c) => ({ recipient: c.phone, message }))
       : undefined;

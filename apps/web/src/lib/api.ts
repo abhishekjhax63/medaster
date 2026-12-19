@@ -7,6 +7,7 @@ import { createMedasterClient, MedasterApiError } from '@medaster/api-client';
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? '';
 export const MAPS_API_KEY = process.env.NEXT_PUBLIC_MAPS_API_KEY ?? '';
 export const TOKEN_KEY = 'medaster.token';
+export const DEMO_KEY = 'medaster.demo';
 
 /** Read the persisted access token (browser only). */
 export function getStoredToken(): string | null {
@@ -18,6 +19,18 @@ export function setStoredToken(token: string | null): void {
   if (typeof window === 'undefined') return;
   if (token) window.localStorage.setItem(TOKEN_KEY, token);
   else window.localStorage.removeItem(TOKEN_KEY);
+}
+
+/** True while the browser holds an isolated Hackathon Demo session. */
+export function getStoredDemo(): boolean {
+  if (typeof window === 'undefined') return false;
+  return window.localStorage.getItem(DEMO_KEY) === '1';
+}
+
+export function setStoredDemo(demo: boolean): void {
+  if (typeof window === 'undefined') return;
+  if (demo) window.localStorage.setItem(DEMO_KEY, '1');
+  else window.localStorage.removeItem(DEMO_KEY);
 }
 
 /**

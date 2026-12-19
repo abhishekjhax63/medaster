@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { cn } from '@medaster/design-system';
 import { Logo } from '@/components/Logo';
 import { ButtonLink } from '@/components/site/ButtonLink';
+import { DemoLoginButton } from '@/components/auth/DemoLoginButton';
 import { useAuth } from '@/lib/auth';
 
 const LINKS = [
@@ -71,6 +72,7 @@ export function Navbar() {
               </ButtonLink>
             ) : (
               <>
+                <DemoLoginButton size="sm" variant="secondary" label="Hackathon Demo" />
                 <ButtonLink href="/login" size="sm" variant="ghost">
                   Sign in
                 </ButtonLink>
@@ -137,6 +139,7 @@ export function Navbar() {
                 Get started
               </ButtonLink>
             </div>
+            <DemoLoginButton variant="accent" size="md" fullWidth className="mt-2" label="Hackathon Demo Login" />
           </div>
         )}
       </div>

@@ -10,13 +10,13 @@ html {
 }
 
 body {
-  background-color: #faf7f0;
-  color: #1e2126;
+  background-color: #faf8f2;
+  color: #17212b;
 }
 
 ::selection {
-  background: rgba(169, 130, 47, 0.22);
-  color: #1e2126;
+  background: rgba(199, 164, 93, 0.28);
+  color: #17212b;
 }
 
 /* Thin, on-brand scrollbar */
@@ -25,13 +25,13 @@ body {
   height: 10px;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(30, 33, 38, 0.16);
+  background: rgba(23, 33, 43, 0.18);
   border-radius: 9999px;
   border: 2px solid transparent;
   background-clip: content-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(30, 33, 38, 0.28);
+  background: rgba(23, 33, 43, 0.3);
   background-clip: content-box;
 }
 
@@ -40,10 +40,10 @@ body {
   h2,
   h3,
   h4 {
-    color: #1e2126;
+    color: #17212b;
   }
   :focus-visible {
-    outline: 2px solid rgba(169, 130, 47, 0.75);
+    outline: 2px solid rgba(199, 164, 93, 0.85);
     outline-offset: 2px;
     border-radius: 0.5rem;
   }
@@ -57,8 +57,8 @@ body {
     @apply mx-auto w-full max-w-8xl px-5 sm:px-8;
   }
   .meda-grid-bg {
-    background-image: linear-gradient(rgba(30, 33, 38, 0.045) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(30, 33, 38, 0.045) 1px, transparent 1px);
+    background-image: linear-gradient(rgba(23, 33, 43, 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(23, 33, 43, 0.045) 1px, transparent 1px);
     background-size: 46px 46px;
   }
   .meda-hide-scrollbar::-webkit-scrollbar {
@@ -147,7 +147,7 @@ body {
   width: 168px;
   overflow: hidden;
   border-radius: 9999px;
-  background: rgba(30, 33, 38, 0.08);
+  background: rgba(23, 33, 43, 0.08);
 }
 .meda-splash-bar {
   position: absolute;
@@ -156,7 +156,7 @@ body {
   left: 0;
   width: 36%;
   border-radius: 9999px;
-  background: linear-gradient(90deg, #e4ce8f, #a9822f, #8a6a22);
+  background: linear-gradient(90deg, #f5e8bd, #c7a45d, #a9822f);
   animation: meda-splash-shimmer 1.25s cubic-bezier(0.65, 0, 0.35, 1) infinite;
 }
 

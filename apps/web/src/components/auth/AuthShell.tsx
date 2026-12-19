@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Logo } from '@/components/Logo';
+import { DemoLoginButton } from '@/components/auth/DemoLoginButton';
 import { EMERGENCY_DISCLAIMER } from '@medaster/shared-types';
 
 /** Split-screen shell used by the login and register pages. */
@@ -74,6 +75,21 @@ export function AuthShell({
           </h1>
           <p className="mt-2 text-sm text-meda-ink-secondary">{subtitle}</p>
           <div className="mt-8">{children}</div>
+
+          <div className="mt-8 rounded-3xl border border-dashed border-meda-primary/40 bg-meda-surface/60 p-5">
+            <div className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-meda-ink-muted">
+              <span className="h-px flex-1 bg-meda-ink/10" />
+              Judges &amp; reviewers
+              <span className="h-px flex-1 bg-meda-ink/10" />
+            </div>
+            <p className="mt-3 text-xs leading-relaxed text-meda-ink-secondary">
+              Skip sign-up and enter the isolated <strong className="font-semibold text-meda-ink">Hackathon
+              Demo</strong> environment — clearly-labelled sample data only, no real patient records and no
+              real alerts.
+            </p>
+            <DemoLoginButton fullWidth size="md" className="mt-4" />
+          </div>
+
           {footer && <div className="mt-6 text-sm text-meda-ink-secondary">{footer}</div>}
         </div>
       </main>

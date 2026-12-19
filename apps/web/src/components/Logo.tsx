@@ -1,38 +1,46 @@
-import Image from 'next/image';
+'use client';
+
+import { useId } from 'react';
 import { cn } from '@medaster/design-system';
 
 /**
- * MEDASTER brand mark — the glossy champagne-gold "M" emblem with a heartbeat
- * pulse and a medical cross. The source artwork is a circular emblem; it is
- * cropped into a circle and lit by a soft breathing halo so it reads as a
- * premium 3D badge at any size.
+ * MEDASTER brand mark — a flat, geometric "M" monogram.
+ *
+ * Two rising "care" strokes meet at a centred, softly downward apex. The
+ * negative space between the legs reads as an upward pulse of connection,
+ * while a single small geometric plus is cut from the apex counter as the
+ * healthcare / scientific-intelligence cue (one cross, integrated by negative
+ * space — never floating).
+ *
+ * Drawn as inline SVG so it stays crisp from 16px favicons to large hero use.
+ * The legacy `glow` prop is accepted for backwards compatibility and
+ * intentionally ignored: the mark is flat.
  */
-export function MedaMark({
-  className,
-  glow = true,
-}: {
-  className?: string;
-  glow?: boolean;
-}) {
+export function MedaMark({ className }: { className?: string; glow?: boolean }) {
+  const rawId = useId();
+  const apexId = `meda-apex-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+
   return (
-    <span className={cn('relative isolate inline-flex items-center justify-center', className)}>
-      {glow && (
-        <span
-          aria-hidden
-          className="pointer-events-none absolute inset-0 rounded-full bg-[radial-gradient(circle_at_50%_50%,rgba(201,164,76,0.6),transparent_68%)] blur-md animate-brand-glow"
-        />
-      )}
-      <span className="relative h-full w-full overflow-hidden rounded-full ring-1 ring-meda-primary/25 shadow-[0_10px_26px_-8px_rgba(169,130,47,0.6),inset_0_1px_0_rgba(255,255,255,0.5)]">
-        <Image
-          src="/logo-medaster.png"
-          alt="MEDASTER"
-          fill
-          sizes="128px"
-          priority
-          className="scale-[1.22] object-cover"
-        />
-      </span>
-    </span>
+    <svg
+      viewBox="0 0 64 64"
+      role="img"
+      aria-label="MEDASTER"
+      className={cn('shrink-0', className)}
+    >
+      <mask id={apexId} maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+        <rect width="64" height="64" fill="#fff" />
+        <path d="M27.5 33h9M32 28.5v9" fill="none" stroke="#000" strokeWidth={4} />
+      </mask>
+      <path
+        d="M17 50V14l15 20 15-20v36"
+        fill="none"
+        stroke="#C7A45D"
+        strokeWidth={9.5}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        mask={`url(#${apexId})`}
+      />
+    </svg>
   );
 }
 
@@ -45,12 +53,18 @@ export function Logo({
   tone?: 'dark' | 'light';
   showTagline?: boolean;
 }) {
-  const textColor = tone === 'light' ? 'text-white' : 'text-meda-ink';
   return (
     <span className={cn('inline-flex items-center gap-2.5', className)}>
       <MedaMark className="h-10 w-10" />
       <span className="flex flex-col leading-none">
-        <span className={cn('text-xl font-extrabold tracking-tight', textColor)}>MEDASTER</span>
+        <span
+          className={cn(
+            'text-xl font-extrabold tracking-tight',
+            tone === 'light' ? 'text-white' : 'text-[#17212B]',
+          )}
+        >
+          MEDASTER
+        </span>
         {showTagline && (
           <span
             className={cn(

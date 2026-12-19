@@ -217,6 +217,53 @@ async function main() {
     },
   });
 
+  // --- Demo emergency profile -----------------------------------------------
+  // Gives the one-click Hackathon Demo a working SOS flow. Alerts are recorded
+  // as SIMULATED (the console SMS provider can never deliver) and never reach a
+  // real recipient.
+  const demoEmergencyProfile = await prisma.emergencyProfile.upsert({
+    where: { userId: patient.id },
+    update: { featureEnabled: true, setupCompletedAt: new Date() },
+    create: {
+      userId: patient.id,
+      fullName: 'Demo Patient',
+      mobileNumber: '+919000000004',
+      alertLanguage: 'en',
+      alertMessage:
+        'MEDASTER demo alert — this is a simulation and is never sent to a real recipient.',
+      sensitivity: 'MEDIUM',
+      locationPermissionGranted: true,
+      featureEnabled: true,
+      setupCompletedAt: new Date(),
+    },
+  });
+
+  const demoContactCount = await prisma.emergencyContact.count({
+    where: { emergencyProfileId: demoEmergencyProfile.id },
+  });
+  if (demoContactCount === 0) {
+    await prisma.emergencyContact.createMany({
+      data: [
+        {
+          emergencyProfileId: demoEmergencyProfile.id,
+          name: 'Demo Contact — Aarti',
+          phone: '+919000000101',
+          relationship: 'Sister',
+          isVerified: true,
+          priority: 1,
+        },
+        {
+          emergencyProfileId: demoEmergencyProfile.id,
+          name: 'Demo Contact — Rohan',
+          phone: '+919000000102',
+          relationship: 'Friend',
+          isVerified: true,
+          priority: 2,
+        },
+      ],
+    });
+  }
+
   // --- Hospitals + wards + beds ---------------------------------------------
   for (const [index, hospital] of HOSPITALS.entries()) {
     const existing = await prisma.hospital.findFirst({ where: { name: hospital.name } });
